@@ -6,6 +6,8 @@ Play guitar, drums and vocals to any song you own. There is a roguelike inside.
 
 **[Download the game](../../releases/latest/download/rogue-band.zip)** (11 MB, Windows and Mac; Linux should work but nobody has tried) · unpack it, open `ROGUE BAND.html` in Chrome or Edge, click once, play. Nothing is installed.
 
+**Just want to play? Use the link above**, not the green *Code* button. That one gives you the source code, which has to be built first.
+
 > **There is no music in Rogue Band.** No recordings, lyrics or charts of anybody's songs, only five demo tunes of its own, played by its own code. You bring the rest, and only music you have the right to use.
 
 - **Your own music.** Drop in MP3, M4A, FLAC, OGG or WAV. The game listens to each song and writes the parts on your computer. `.chart`, `.mid` and `.sng` songs work too. Nothing is uploaded.
