@@ -1,0 +1,10 @@
+name: An idea
+description: Something the game should do
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and why?
+      description: No music, lyrics, charts, logos or characters that belong to somebody else, please.
+    validations:
+      required: true

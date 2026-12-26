@@ -1,0 +1,18 @@
+// The riff visitors can play on the download page: ten bars of the game's own demo song, guitar and band apart, so that a miss can take the guitar out.
+//   node tools/build.mjs && node tools/site/riff.mjs     → site/media/riff-guitar.m4a, riff-band.m4a, site/src/riff.json
+// Every decoder adds its own few milliseconds in front of an m4a. A single click ahead of the music shows the page where it really begins (site/src/player.js).
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { launch, fileUrl } from '../shot.mjs'; import { demoChart, demoSongs } from '../../src/library/demo/index.js';
+const id = 'demo-devil-takes-the-wheel', chart = demoChart(id), song = demoSongs().find(s => s.id === id), SR = 48000, LEAD = 2, TAIL = 1.2, CLICK = .1, MUSIC = .3;
+const chorus = chart.sections.find(s => s.kind === 'chorus'), bar = 60 / chart.tempo.bpm * 4, from = chorus.t - 2 * bar, to = chorus.end, a0 = from - LEAD, round = (x) => +x.toFixed(4);
+const { browser, page } = await launch({ size: [900, 500], args: ['--mute-audio'] }); setTimeout(() => process.exit(2), 90e3).unref(); await page.goto(fileUrl('index.html?debug')); await page.waitForFunction('window.app?.library?.songs?.length');
+for (const [stem, name] of [['lead', 'guitar'], ['backing', 'band']]) {
+  const b64 = await page.evaluate(async ([id, stem]) => { window.STEMS ??= await app.library.getStems(id); return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(new Blob([STEMS[stem]])); }); }, [id, stem]);
+  const tmp = path.join(os.tmpdir(), `riff-${stem}.wav`); fs.writeFileSync(tmp, Buffer.from(b64, 'base64'));
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', tmp, '-ss', String(a0), '-t', String(to + TAIL - a0), '-ar', String(SR), '-ac', '2', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }), x = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), n = x.length / 2, out = new Float32Array(2 * (n + MUSIC * SR));
+  for (let i = 0; i < n; i++) { const t = i / SR, end = to - a0, g = Math.min(1, t / LEAD) ** 1.5 * (t < end ? 1 : Math.max(0, 1 - (t - end) / TAIL) ** 2); for (let c = 0; c < 2; c++) out[2 * (i + MUSIC * SR) + c] = x[2 * i + c] * g; } fs.unlinkSync(tmp); for (let i = 0; i < 24; i++) out[2 * (CLICK * SR + i)] = out[2 * (CLICK * SR + i) + 1] = .9;
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(SR), '-ac', '2', '-i', '-', '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-movflags', '+faststart', `site/media/riff-${name}.m4a`], { input: Buffer.from(out.buffer) });
+}
+await browser.close(); const notes = Object.fromEntries(['easy', 'medium', 'hard'].map(d => [d, chart.tracks.guitar[d].filter(n => n.lanes && n.t >= from - .01 && n.t < to - .05).map(n => [round(n.t), round(n.dur > .2 ? Math.min(n.dur, to - n.t) : 0), n.lanes])]));
+const film = 'test/out/site/back/from.txt', old = fs.existsSync('site/src/riff.json') ? JSON.parse(fs.readFileSync('site/src/riff.json', 'utf8')) : {};
+fs.writeFileSync('site/src/riff.json', JSON.stringify({ title: song.title, artist: song.artist, from: round(from), to: round(to), audioFrom: round(a0), clickToMusic: round(MUSIC - CLICK), filmFrom: fs.existsSync(film) ? +fs.readFileSync(film, 'utf8') : old.filmFrom, beats: chart.tempo.beats.filter(b => b > a0 - 1 && b < to + 1).map(round), firstBar: round(from), notes }) + '\n');
+for (const d in notes) console.log(d, notes[d].length, 'notes on lanes', notes[d].reduce((m, n) => m | n[2], 0).toString(2)); console.log(from.toFixed(3), to.toFixed(3), fs.statSync('site/media/riff-guitar.m4a').size, fs.statSync('site/media/riff-band.m4a').size);

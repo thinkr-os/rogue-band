@@ -16,6 +16,8 @@ __pycache__/
 *.wav
 *.pcm
 *.f32
+# except the ten bars of our own demo tune that people can play on the download page (tools/site/riff.mjs)
+!/site/media/riff-*.m4a
 
 # big models, rebuilt by tools/packs
 /packs/

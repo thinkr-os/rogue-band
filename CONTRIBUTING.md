@@ -10,4 +10,4 @@ Bug reports, fixes and new ideas are welcome. For anything big, open an issue fi
 - Nothing may stall a frame while a song plays.
 - **Never commit music**, stems, lyrics or charts of real songs, and no model files. Tests use made-up songs.
 - Only add art, sounds, fonts, data or code you may share under the GPL, and list it in `THIRD-PARTY.md`. No logos, characters or songs from other games.
-- Your contribution is under the project's licence, GPL-3.0 or later.
+- Your contribution is under the project's licence, GPL-3.0 or later, and you keep the copyright in it. Sign your commits off with `git commit -s`. That line says you wrote the change or may pass it on under this licence, as set out in the [Developer Certificate of Origin](https://developercertificate.org/).

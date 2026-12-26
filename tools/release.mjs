@@ -13,6 +13,10 @@ export function zip(files) {
   }
   const start = pos; dir.forEach(add); const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(pos - start, 12); end.writeUInt32LE(start, 16); add(end); return Buffer.concat(parts);
 }
+/** Each file says whose it is and where its code lives, because files get passed around without the rest of the zip. */
+const signed = (html) => Buffer.from(html.replace(/^(<!doctype html>\s*)/i, () => `<!doctype html>\n<!--\n  ROGUE BAND ${version}. Copyright (C) 2026 thinkr-os and contributors.\n  Free software under the GNU General Public License, version 3 or later: https://www.gnu.org/licenses/gpl-3.0.html\n  It comes WITHOUT ANY WARRANTY. Parts by other people: licenses/THIRD-PARTY.txt\n  The source code of this version: https://github.com/${process.env.GITHUB_REPOSITORY || 'thinkr-os/rogue-band'}/tree/v${version}\n-->\n`));
+/** Markdown for people who open it in Notepad. */
+const plain = (md) => md.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1 ($2)').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '').replace(/^#+ (.+)$/gm, (_, t) => t.toUpperCase());
 const font = (file, family, weight) => `@font-face{font-family:"${family}";font-weight:${weight};src:url(data:font/woff2;base64,${fs.readFileSync(at('src/ui/fonts', file)).toString('base64')})}`;
 export async function setupPage() {
   const js = (await esbuild.build({ entryPoints: [at('tools/player/setup.js')], bundle: true, write: false, format: 'iife', minify: true, target: 'chrome120', legalComments: 'none' })).outputFiles[0].text.replace(/<\/(script)/gi, '<\\/$1');
@@ -21,8 +25,8 @@ export async function setupPage() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   fs.mkdirSync(dist, { recursive: true }); execFileSync(process.execPath, [at('tools/build.mjs'), '--out=dist/game.html'], { cwd: root, stdio: 'inherit' });
   const crlf = (s) => Buffer.from(s.replace(/\r?\n/g, '\r\n').replace(/\{\{VERSION\}\}/g, version)), D = 'Rogue Band/', files = [
-    [D + 'READ ME FIRST.txt', crlf(read('tools/player/READ ME FIRST.txt'))], [D + 'ROGUE BAND.html', fs.readFileSync(at('dist/game.html'))], [D + 'Full band setup.html', Buffer.from(await setupPage())],
-    [D + 'licenses/LICENSE.txt', crlf(read('LICENSE'))], [D + 'licenses/THIRD-PARTY.txt', crlf(read('THIRD-PARTY.md'))], [D + 'licenses/Apache-2.0.txt', crlf(read('licenses/Apache-2.0.txt'))],
+    [D + 'READ ME FIRST.txt', crlf(read('tools/player/READ ME FIRST.txt'))], [D + 'ROGUE BAND.html', signed(fs.readFileSync(at('dist/game.html'), 'utf8'))], [D + 'Full band setup.html', signed(await setupPage())],
+    [D + 'LICENSE.txt', crlf(read('LICENSE'))], [D + 'LEGAL.txt', crlf(plain(read('LEGAL.md')))], [D + 'licenses/THIRD-PARTY.txt', crlf(read('THIRD-PARTY.md'))], [D + 'licenses/Apache-2.0.txt', crlf(read('licenses/Apache-2.0.txt'))],
     ...fs.readdirSync(at('src/ui/fonts')).concat(fs.readdirSync(at('src/render/highway/fonts'))).filter(f => f.endsWith('.OFL.txt')).sort().map(f => [D + 'licenses/fonts/' + f, crlf(fs.readFileSync(at(fs.existsSync(at('src/ui/fonts', f)) ? 'src/ui/fonts' : 'src/render/highway/fonts', f), 'utf8'))])];
   const z = zip(files); fs.writeFileSync(path.join(dist, 'rogue-band.zip'), z); fs.unlinkSync(path.join(dist, 'game.html')); const sum = crypto.createHash('sha256').update(z).digest('hex'); fs.writeFileSync(path.join(dist, 'SHA256SUMS.txt'), `${sum}  rogue-band.zip\n`); console.log(`rogue-band.zip ${version}: ${(z.length / 1e6).toFixed(1)} MB, sha256 ${sum}`);
 }

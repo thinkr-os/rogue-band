@@ -1,15 +1,20 @@
-# The download page. Goes out again whenever something it is made of changes on main.
+# The download page. Goes out again whenever something it is made of changes on main, and after every release,
+# because it shows the checksum of the zip it links to.
 name: site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'tools/site/**', 'tools/player/plan.json', 'src/ui/art/**', 'src/ui/fonts/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'tools/site/**', 'tools/player/plan.json', 'src/analysis/**', 'src/core/**', 'src/ui/art/**', 'src/ui/fonts/**', 'package-lock.json', '.github/workflows/site.yml']
+  workflow_run:
+    workflows: [release]
+    types: [completed]
   workflow_dispatch:
 permissions: {}
 concurrency:
   group: pages
 jobs:
   site:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -23,12 +28,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: main # after a release the event itself points at the tag
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         id: pages
-      - run: node tools/site/build.mjs --site="${BASE_URL/#http:/https:}"
+      - run: npm ci --ignore-scripts
+      - run: gh api "repos/$GITHUB_REPOSITORY/releases/latest" > release.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node tools/site/build.mjs --release=release.json --site="${BASE_URL/#http:/https:}"
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

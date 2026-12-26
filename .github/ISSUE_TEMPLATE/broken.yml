@@ -1,0 +1,24 @@
+name: Something is broken
+description: The game crashed, looks wrong or plays wrong
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not attach music**, stems, lyrics or charts of real songs. If one song goes wrong, say what kind of file it is and how long."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we see it too?
+      placeholder: "1. Open …\n2. Press …"
+  - type: input
+    id: where
+    attributes:
+      label: Version, browser, computer
+      placeholder: 1.0.1, Chrome 143, Windows 11, RTX 3060
+    validations:
+      required: true

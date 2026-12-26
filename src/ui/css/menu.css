@@ -4,6 +4,7 @@
 .t-logo { position: absolute; left: max(20vw, calc(50vw - 40rem)); bottom: 14.5rem; font-size: 19rem; line-height: .72; color: var(--bone); white-space: nowrap; filter: drop-shadow(0 .5rem 0 #000); } .t-logo .l2 { margin-left: 5.5rem; font-size: 25.5rem; }
 .t-press { position: absolute; right: max(4rem, calc(50vw - 66rem)); bottom: 4rem; text-align: right; } .press { font-size: 4rem; animation: blink 1.1s steps(1) infinite; } @keyframes blink { 0%, 100% { opacity: 1; } 72% { opacity: .35; } } .noflash .press { animation: none; }
 .t-note { font-size: 1.9rem; margin-top: 1.1rem; color: var(--bone2); }
+.t-warn { position: absolute; right: max(4rem, calc(50vw - 66rem)); top: 3.4rem; width: 34rem; font-size: 1.6rem; line-height: 1.25; text-align: right; text-wrap: balance; color: var(--bone2); }
 .s-menu { max-width: none; }
 .m-bill { position: absolute; left: max(3.4rem, calc(50vw - 70rem)); top: -1.8rem; bottom: 6.6rem; width: 50.5rem; display: flex; flex-direction: column; padding: 2.2rem 1rem 0; } .m-top { display: flex; justify-content: space-between; font-size: 2rem; padding-bottom: .5rem; }
 .m-lines { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: .5rem 0; } .bill-line { position: relative; line-height: .8; padding: .06em .12em .1em; white-space: nowrap; font-weight: 900; isolation: isolate; width: max-content; transform-origin: 0 50%; transition: transform .16s var(--slap); } .bill-line.body { text-transform: uppercase; font-family: var(--f-body); letter-spacing: 0; }

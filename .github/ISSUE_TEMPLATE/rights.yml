@@ -1,0 +1,17 @@
+name: Something here is mine
+description: You own the rights to something in this repository, the download or the page
+title: "Rights: "
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it, and where is it?
+      description: The file, the address or the place in the game. Do not attach music.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it yours?
+    validations:
+      required: true

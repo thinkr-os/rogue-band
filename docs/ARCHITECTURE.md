@@ -1,6 +1,6 @@
 # ROGUE BAND — build contract
 
-**The game is called ROGUE BAND** (it began as "Guitar Villain"). Import `NAME` from `src/core/brand.js` for anything the player sees: title, logo, exports, credits. "Villain" is still who the player is in the story.
+**The game is called ROGUE BAND**. Import `NAME` from `src/core/brand.js` for anything the player sees: title, logo, exports, credits. "Villain" is still who the player is in the story.
 Internal ids (`gv.settings`, the `guitar-villain` database, save file names) stay as they are so saves keep working.
 
 A rhythm game that runs in the browser and plays any song. You are the VILLAIN: the opponents are squeaky-clean rock Heroes, star power is

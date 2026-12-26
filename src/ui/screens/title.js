@@ -10,7 +10,7 @@ export function title(ctx) {
   const el = h('div', null,
     h('div.t-poster.paper.slap', { style: '--rot:-2.4deg' }, h('div.t-bill.sten', null, h('span', null, 'One night only'), h('span', null, 'No refunds')), svg(villain()), h('div.t-foot.sten', null, 'Your music. His problem.'), h('i.scrap', { style: 'top:-2.2rem;left:8rem;transform:rotate(-4deg)' }), h('i.scrap.gaff', { style: 'bottom:-1.7rem;right:3rem;transform:rotate(5deg)' })),
     h('div.t-logo.disp', { 'aria-label': NAME }, h('div.l1.misreg.slap', { style: '--i:3;--rot:-4deg' }, LOGO[0]), h('div.l2.misreg.slap', { style: '--i:6;--rot:-4deg' }, LOGO[1])),
-    h('div.t-press', null, prompt, note));
+    h('div.t-press', null, prompt, note), h('p.t-warn', null, 'This game flashes. If flashing lights can harm you, do not play. Settings > Reduce flashing makes it calmer, not safe.'));
   const words = () => { note.textContent = app.audioLocked ? 'Chrome keeps the sound off until you click once or tap a key. Do that first.' : 'No guitar yet? Any key or a click will do.'; }; words(); const off = app.on('audioLocked', words);
   let gone = false; const start = () => { if (gone) return; gone = true; ctx.sfx('start'); const known = ctx.S.get('onboarded') || safe(() => app.profile.v.stats.songs > 0, false); if (known) ctx.reset('menu'); else ctx.reset([{ id: 'menu' }, { id: 'setup' }]); };
   let armed = false; setTimeout(() => { armed = true; }, 250);

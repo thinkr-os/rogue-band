@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Rogue Band: play guitar, drums and vocals to any song you own</title>
-<meta name="description" content="A free, open source band game with a roguelike inside. Bring your own music. It writes the guitar, drum and singing parts on your own computer.">
+<meta name="description" content="A free, open source band game with a roguelike inside. Bring your own music and try it right on this page.">
 <meta name="theme-color" content="#0b0a0c">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Rogue Band. Your music. His problem.">
@@ -17,86 +17,12 @@
 <link rel="canonical" href="{{SITE}}/">
 <link rel="icon" href="media/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="{{CSS}}">
 </head>
 <body>
-
-<header class="hero">
-  <picture class="stage"><source media="(max-width: 700px)" srcset="media/stage-phone.webp"><img src="media/hero.webp" width="1600" height="900" alt="On stage at night: a plague doctor with a guitar, and behind them a white-haired singer." fetchpriority="high"></picture>
-  <div class="live"><video data-src="media/hero.mp4" width="1920" height="1080" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
-  <div class="bill">
-    <div class="poster paper"><p class="sten"><span>One night only</span><span>No refunds</span></p><img src="media/poster.svg" width="400" height="440" alt=""><p class="sten">Your music. His problem.</p></div>
-    <h1 class="logo"><span>Rogue</span> <span>Band</span></h1>
-  </div>
-  <div class="pitch">
-    <p class="lede">Play guitar, drums and vocals to any song you own. Then rob a city with it.</p>
-    <a class="tape big" href="https://github.com/{{REPO}}/releases/latest/download/rogue-band.zip">Download the game</a>
-    <p class="fine">Free. {{SIZE}} MB zip for Windows and Mac. Runs in Chrome or Edge, nothing to install.</p>
-    <p class="fine desk">You are on a phone or tablet. The game needs a computer.</p>
-    <p><a class="code" href="https://github.com/{{REPO}}">Or take the source code on GitHub</a></p>
-  </div>
-  <button type="button" class="stop calm" hidden>Pause the band</button>
-</header>
-
-<main>
-<section class="yours">
-  <h2>Bring your own music</h2>
-  <p>Drop in your MP3s. The game listens to each song and writes the parts for it, right there on your computer. Rap, trap, metal, your cousin's demo. Nothing is uploaded, and there is no account.</p>
-</section>
-
-<section class="parts" aria-label="Guitar, singing and drums">
-  <article class="clip guitar">
-    <div class="film"><video src="media/guitar.mp4" poster="media/guitar.webp" width="1600" height="900" muted loop playsinline preload="none" aria-label="Notes run down a guitar neck towards five coloured frets while the band plays behind it."></video></div>
-    <h3>Guitar</h3><div class="keys"><button type="button" class="hush" hidden>Turn sound on</button><button type="button" class="stop" hidden>Pause</button></div><p>Use the plastic guitar from your closet, a new one, or the keyboard. Miss, and the guitar drops out of the song.</p>
-  </article>
-  <article class="clip sing">
-    <div class="film"><video src="media/sing.mp4" poster="media/sing.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Words and glowing pitch lines scroll across the top of the screen above the stage."></video></div>
-    <h3>Singing</h3><div class="keys"><button type="button" class="hush" hidden>Turn sound on</button><button type="button" class="stop" hidden>Pause</button></div><p>Any microphone. It finds the tune and the words in your song. Rap is scored on timing, not pitch.</p>
-  </article>
-  <article class="clip drums">
-    <div class="film"><video src="media/drums.mp4" poster="media/drums.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Drum notes run down a neck with five round pads in a candlelit cathedral."></video></div>
-    <h3>Drums</h3><div class="keys"><button type="button" class="hush" hidden>Turn sound on</button><button type="button" class="stop" hidden>Pause</button></div><p>No kit needed. Your webcam watches you hit the air, kick pedal and all. Keys work too.</p>
-  </article>
-</section>
-
-<section class="heist">
-  <div class="words">
-    <h2 class="disp">Heist</h2>
-    <p class="mark">The roguelike</p>
-    <p>One run through your own library. Pick a route, hire a crew, and keep your Cover up, because mistakes follow you from song to song. A boss waits at the end of each of three acts. Lose all your Cover and the run is over.</p>
-    <p>There is also a career, battles, a practice room that trains your weak spots, and a band for up to four on one couch.</p>
-  </div>
-  <img src="media/heist.webp" width="1280" height="720" loading="lazy" alt="Choosing the next job in a Heist: three songs with different terms, and the crew's Cover at 100 of 100.">
-</section>
-
-<section class="get" id="get">
-  <div class="paper play">
-    <h2>Play it</h2>
-    <ol>
-      <li>Download the zip and unpack it.</li>
-      <li>Open <b>ROGUE BAND.html</b> in Chrome or Edge.</li>
-      <li>Play one of the five songs inside, or drop in your own.</li>
-      <li>To sing, and to get the real guitar and drum parts, open <b>Full band setup.html</b> once. It fetches another {{EXTRA}} MB.</li>
-    </ol>
-    <a class="tape" href="https://github.com/{{REPO}}/releases/latest/download/rogue-band.zip">Download, {{SIZE}} MB</a>
-    <p class="fine">Wants a real graphics card and Chrome or Edge 120 or newer. <a href="https://github.com/{{REPO}}/releases/latest">All versions and checksums</a></p>
-  </div>
-  <div class="paper red fork">
-    <h2>Fork it</h2>
-    <p>All of it is open: the charting, the drum camera, the villains, the five songs. Take it apart and build your own.</p>
-    <pre id="clone"><code>git clone https://github.com/{{REPO}}.git
-cd {{NAME}}
-npm ci
-npm run build</code></pre>
-    <p class="row"><button type="button" class="tape bone" id="copy" hidden>Copy</button> <a class="tape bone" href="https://github.com/{{REPO}}">Open on GitHub</a></p>
-  </div>
-</section>
-</main>
-
-<footer>
-  <p>Rogue Band is free software under the <a href="https://github.com/{{REPO}}/blob/main/LICENSE">GPL-3.0</a>. <a href="https://github.com/{{REPO}}/blob/main/THIRD-PARTY.md">Who helped</a>. <a href="https://github.com/{{REPO}}/issues">Something broken?</a></p>
-  <p>This page sets no cookies and counts nobody. Only play music you have the right to use. Rogue Band is not connected with the makers of any other music game.</p>
-</footer>
-<script src="page.js" defer></script>
+<!-- Rogue Band. Copyright (C) 2026 thinkr-os and contributors. GPL-3.0-or-later. Source: https://github.com/{{REPO}} -->
+<div id="root">{{APP}}</div>
+<script type="application/json" id="info">{{INFO}}</script>
+<script type="module" src="{{JS}}"></script>
 </body>
 </html>

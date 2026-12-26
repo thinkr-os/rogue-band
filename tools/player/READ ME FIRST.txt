@@ -31,5 +31,15 @@ IT IS SLOW, OR THE SCREEN STAYS BLACK
   It wants a real graphics card. Settings > Picture > Quality > Low. In Chrome, check that "Use graphics acceleration
   when available" is on (Settings > System), and update your graphics driver.
 
-ROGUE BAND is free and open source (GPL-3.0). If somebody sold it to you, ask for your money back.
-Only use music you have the right to use.
+FLASHING LIGHTS
+  The game flashes and moves quickly. If you or your family have epilepsy, ask a doctor before playing. Stop if you feel
+  dizzy or unwell. Settings > Reduce flashing makes it calmer, not safe.
+
+THE RULES
+  There is no music in this download except five demo songs of our own, played by the game's own code. Only use music you
+  have the right to use. What you play is your responsibility.
+  ROGUE BAND is Copyright (C) 2026 thinkr-os and contributors, free and open source under the GNU GPL, version 3 or later.
+  It comes without any warranty: you use it at your own risk. See LICENSE.txt and LEGAL.txt.
+  It has nothing to do with the makers of any other music game or instrument.
+  The code: https://github.com/thinkr-os/rogue-band
+  If somebody sold this to you, ask for your money back.

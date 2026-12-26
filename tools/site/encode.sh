@@ -9,7 +9,12 @@ clip() { # scene width quality fade
   ffmpeg -hide_banner -loglevel error -y -framerate 60 -i "$IN/$s/%05d.jpg" "${snd[@]}" -filter_complex "$vf$af" -map "[v]" "${map[@]}" -r 60 -c:v libx264 -crf "$q" -preset slow -profile:v high -movflags +faststart "$OUT/$s.mp4"
   ffmpeg -hide_banner -loglevel error -y -i "$OUT/$s.mp4" -frames:v 1 -c:v libwebp -quality 78 "$OUT/$s.webp"
 }
-for s in ${@:-hero guitar sing drums}; do case $s in
+back() { # the band behind the playable riff: it follows the riff, so it neither loops nor makes a sound
+  ffmpeg -hide_banner -loglevel error -y -framerate 60 -i "$IN/back/%05d.jpg" -vf "scale=1280:-2:flags=lanczos,format=yuv420p" -c:v libx264 -crf 31 -preset slow -profile:v high -g 60 -movflags +faststart "$OUT/back.mp4"
+  ffmpeg -hide_banner -loglevel error -y -i "$OUT/back.mp4" -frames:v 1 -c:v libwebp -quality 76 "$OUT/back.webp"
+}
+for s in ${@:-hero guitar sing drums back}; do case $s in
+  back) back;;
   hero) clip hero 1600 27 0.6;;
   guitar) clip guitar 1600 29 0.4;;
   drums) clip drums 1280 30 0.4;;
