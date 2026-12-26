@@ -27,6 +27,7 @@ h2 { font: 900 clamp(2.7rem, 1.6rem + 4vw, 4.8rem)/.9 var(--sten); text-transfor
 
 /* paper and tape: 9-slice pictures drawn by the game */
 .paper { --pc: var(--paper); --tx: url(media/tx-bone.webp); position: relative; color: #16130f; border: 1.7rem solid transparent; border-image: var(--tx) 64 fill / 1.9rem / 1rem round; background: linear-gradient(var(--pc), var(--pc)) 50% 50% / calc(100% - .5rem) calc(100% - .5rem) no-repeat border-box; }
+.paper.kraft { --pc: #b98d5c; --tx: url(media/tx-kraft.webp); }
 .paper.red { --pc: #d92512; --tx: url(media/tx-red.webp); color: #fff3df; }
 .tape { display: inline-block; font: 900 1.7rem/1 var(--sten); text-transform: uppercase; letter-spacing: .05em; text-decoration: none; text-align: center; color: #fff6e6; background: none; cursor: pointer; border: solid transparent; border-width: .5em 1.2em .58em; border-image: url(media/tx-redtape.webp) 8 40 12 40 fill / .55em 1.3em .75em / .25em .5em stretch; transition: transform .16s cubic-bezier(.2, 1.5, .4, 1), filter .16s; }
 .tape.bone { font-size: 1.4rem; color: #1a1510; border-image-source: url(media/tx-masking.webp); }
@@ -129,6 +130,9 @@ main > .screen { width: min(100% - 2 * var(--side), var(--wide), 128svh); paddin
 .heist p + p:not(.mark + p) { margin-top: .9rem; }
 .table { rotate: .8deg; } .heist img { width: 100%; box-shadow: 0 1.2rem 2.4rem rgba(0, 0, 0, .55); transition: transform .18s ease-out; }
 
+.story { padding-bottom: clamp(3rem, 7vw, 6rem); } .story .paper { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 1rem 2.5rem; padding: .8rem clamp(.3rem, 2vw, 2rem) 1.2rem; rotate: .4deg; }
+.story p { max-width: 38em; } .story .mark { font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.9rem); line-height: 1.1; margin: 1rem 0 .9rem; color: #8f1206; }
+
 .get { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 2.4rem; align-items: start; padding-bottom: clamp(3rem, 7vw, 6rem); }
 .get .paper { padding: .6rem clamp(.3rem, 1.5vw, 1.4rem) 1rem; }
 .play { rotate: -.6deg; } .fork { rotate: .7deg; margin-top: 2.2rem; }
@@ -149,7 +153,7 @@ footer p:first-child { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; } foot
 
 @media (max-width: 1000px) { .bar .places { display: none; } .bar .tape { margin-left: auto; } .print dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  .try-words, .heist, .get { grid-template-columns: minmax(0, 1fr); } .live, .calm { display: none; }
+  .try-words, .heist, .get, .story .paper { grid-template-columns: minmax(0, 1fr); } .live, .calm { display: none; }
   .fork { margin-top: 0; }
   .stage::after { background: linear-gradient(0deg, var(--ink) 0, rgba(11, 10, 12, .8) 34%, rgba(11, 10, 12, .25) 75%); }
   .hero { align-content: end; }

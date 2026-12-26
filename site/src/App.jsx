@@ -14,6 +14,7 @@ export function App({ info }) {
         <TryIt download={info.download} />
         <Screen />
         <Heist />
+        <Story />
         <Get info={info} github={github} />
         <SmallPrint github={github} />
       </main>
@@ -97,6 +98,21 @@ function Heist() {
       </div>
       <div className="table" onPointerMove={tilt} onPointerLeave={() => { card.current.style.transform = ''; }}>
         <img ref={card} src="media/heist.webp" width="1280" height="720" loading="lazy" alt="Choosing the next job in a Heist: three songs with different terms, and the crew's Cover at 100 of 100." />
+      </div>
+    </section>
+  );
+}
+
+function Story() {
+  return (
+    <section className="story" id="story">
+      <div className="paper kraft">
+        <h2>Dev story</h2>
+        <div>
+          <p>I bought a brand new band game, plugged in the guitar and got 30 frames a second at a resolution I thought we’d left behind. Then a second player joined in, and it ran even worse. The song list was short, half the features I expected weren’t there, and the whole thing felt like a game from 2010 at today’s price.</p>
+          <p className="mark">I said, “I could make this in a day.”</p>
+          <p>So I did. I ran hundreds of Claude Opus 5.6 agents in parallel, and 24 hours later I had Rogue Band: your own songs, guitar, drums and vocals, a roguelike in the middle, and no price tag.</p>
+        </div>
       </div>
     </section>
   );
