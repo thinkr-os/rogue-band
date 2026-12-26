@@ -1,0 +1,8 @@
+/* The words of the song, for everybody in the room. A black strip with soft ends under the progress bar; it never covers the neck. */
+.ly { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; contain: strict; opacity: 0; transition: opacity .3s; font: 800 3.1rem/1 var(--f-body); letter-spacing: 0; color: var(--bone); background: linear-gradient(90deg, transparent, rgba(11, 10, 12, .8) 7%, rgba(11, 10, 12, .8) 93%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.ly.on { opacity: 1; } .ly.on.quiet { opacity: 0; } .ly.on.paused { opacity: .16; z-index: 0; } .ly[hidden] { display: none; }
+.ly-l { position: absolute; left: 0; top: 0; height: 100%; display: block; line-height: 5rem; white-space: pre; will-change: transform; contain: layout style; }
+.ly-l span { color: var(--bone); } .ly-l .done { color: #8d867b; } .ly-l .now { color: var(--brass2); } .ly-l .pip { color: rgba(239, 230, 210, .35); } .ly-l .pip.now, .ly-l .pip.done { color: var(--blood); }
+.ly-now { position: absolute; left: 30%; bottom: 0; width: 1.5rem; height: .35rem; margin-left: -.75rem; background: var(--blood); }
+.ly-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.2rem; font-weight: 700; color: var(--bone2); white-space: nowrap; }
+.contrast .ly-l .done { color: #b5ada0; }

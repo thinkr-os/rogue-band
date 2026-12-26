@@ -1,0 +1,35 @@
+ROGUE BAND {{VERSION}}
+Your music. His problem.
+
+PLAY
+  1. Unpack this folder somewhere you can find it again. Do not run the game from inside the zip.
+  2. Open "ROGUE BAND.html" in Chrome or Edge, version 120 or newer.
+     If it opens in another browser: right-click it, Open with, Chrome.
+  3. Click once so the browser lets it make noise. That's it. Five songs are included.
+
+  Nothing is installed. To remove the game, delete this folder. To clear your scores and song list as well, clear the
+  browser's data for local files.
+
+YOUR OWN MUSIC
+  Drop files or a folder on the window, or pick them from the menu. MP3, M4A, FLAC, OGG, WAV and folders with a .chart or
+  .mid file all work. The game writes a part for every song on your own computer. Nothing is uploaded.
+
+THE FULL BAND (do this if you want to sing, or want the real guitar and drum parts of a song)
+  Open "Full band setup.html", press the button and pick this folder. It downloads about 670 MB, once, from the people
+  who made the models. After that the game takes your songs apart by itself while you are in the menus, about half a
+  minute a song on a good graphics card.
+
+CONTROLS ON A KEYBOARD
+  Guitar   1 2 3 4 5 or A S D F G hold a fret, Enter or the up and down arrows strum, Space fires Villainy,
+           ' (the key beside Enter) is the whammy bar, \ uses a power, Esc pauses.
+           Settings > Auto strum does the strumming for you.
+  Drums    D snare, F hi-hat, J tom, K crash, L floor tom, Space kick. Or a webcam and no drums at all.
+  Singing  any microphone. Wear headphones, or it hears the original singer too.
+  Plastic guitars plug in over USB. One the game does not know can be taught in half a minute.
+
+IT IS SLOW, OR THE SCREEN STAYS BLACK
+  It wants a real graphics card. Settings > Picture > Quality > Low. In Chrome, check that "Use graphics acceleration
+  when available" is on (Settings > System), and update your graphics driver.
+
+ROGUE BAND is free and open source (GPL-3.0). If somebody sold it to you, ask for your money back.
+Only use music you have the right to use.

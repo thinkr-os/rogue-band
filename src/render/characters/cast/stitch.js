@@ -1,0 +1,99 @@
+// Jack Stitch: burlap scarecrow. Crooked hat, sewn grin, one button eye and one ember, straw at every seam.
+import { ROLE } from '../build/mats.js';
+import { waistCut, V, U, SU, cut, cone, sphere, ellipsoid, box, cyl, torus, tube, disp, symX, squash, noise, fbm, ss, mix, clamp, rot, curve, plane, I, grow, folds, bodyFolds, mantle, girth, torsoShape, armShape, legShape, hand, cuff, boots, trousers, handShape, belt, coatSkirt, lock, links, lathe, dome, plate, roundRect, tubeMesh, merge, moved, M, tint, lin, JI, project2, hit, Sculpt } from './common.js';
+import { PI2, steps, MUD, WEFT, road, seam, rope, thread, sack, helpers, hands } from './stitch-parts.js';
+import { HATS } from './stitch-head.js';
+import { OUTFITS } from './stitch-body.js';
+import { crow } from './stitch-extra.js';
+export const prop = { leg: 1.05, torso: .52, neck: .10, shoulder: .180, arm: .355, fore: .325, hand: 1.16, foot: 1.12, hip: .076, armAngle: 50 };
+export const tune = { arm: .85 };
+/** C: what the pieces share. cy height of the eyes, extra() puts his own extra around the neck. */
+export function build(S) {
+  S.scale = { head: 1.2, handL: 1.06, handR: 1.06 };
+  const J = S.rig.J, C = { S, J, H: J.head, cy: J.head[1] + .080, lite: S.detail > 1.4, ...helpers(S) }, x = S.wear.extra;
+  if (S.wear.head !== 'pumpkin') face(C); (HATS[S.wear.head] || hat)(C); neck(C); if (x === 'own') noose(C); (OUTFITS[S.wear.body] || coat)(C); if (x === 'crow') crow(C);
+}
+/** The sack with the grin: under every hat but the pumpkin. */
+function face(C) {
+  const { S, H, cy, lite, ri } = C;
+  // ---- sack head
+  let hd = SU(.030, ellipsoid([0, cy + .014, -.002], [.093, .112, .100]), ellipsoid([.002, cy - .056, .020], [.072, .060, .078]), symX(ellipsoid([.054, cy - .030, .058], [.028, .022, .030], rot(0, 0, 20))));
+  hd = SU(.016, hd, tube([[-.076, cy + .058, .058, .010], [-.044, cy + .050, .090, .0135], [-.010, cy + .030, .102, .011]], 4), tube([[.074, cy + .066, .058, .010], [.042, cy + .052, .090, .0135], [.010, cy + .030, .102, .011]], 4), tube([[0, cy + .026, .098, .009], [.003, cy + .006, .108, .0110], [.006, cy - .008, .111, .0118]], 3));
+  hd = SU(.03, hd, cone([0, cy - .10, .004], [0, H[1] - .055, -.006], .058, .050));
+  hd = cut(.022, hd, ellipsoid([-.044, cy + .020, .118], [.026, .020, .026]), ellipsoid([.041, cy + .020, .118], [.028, .021, .028]));
+  hd = disp(hd, folds([{ c: [0, cy - .10, 0], r: .13, amp: .017, d: [0, 1, 0], f: 34, s: 4 }, { c: [.08, cy - .03, .05], r: .06, amp: .007, d: [.3, 1, 0], f: 44, s: 8 }, { c: [-.08, cy - .03, .05], r: .06, amp: .007, d: [-.3, 1, 0], f: 44, s: 9 }, { c: [0, cy + .06, .06], r: .09, amp: .006, d: [1, .1, 0], f: 38, s: 11 }, { c: [0, cy + .02, -.09], r: .13, amp: .008, d: [.2, 1, 0], f: 22, s: 14 }], .003), .017);
+  // the grin is a slit with rolled lips, the ember burns in a torn hole
+  const mouth = [[-.070, cy - .014, .080], [-.049, cy - .048, .100], [-.018, cy - .064, .112], [.014, cy - .063, .112], [.046, cy - .044, .102], [.074, cy + .002, .078]], mr = [.0015, .0085, .0125, .0125, .0095, .0015], face = hd, EY = [.041, cy + .020], er = [.0215, .0165], ea = .2;
+  const M2 = curve(mouth.map((p, i) => { const q = hit(face, p[0], p[1]); return [p[0], p[1], q.p[2], mr[i]]; }), 4), eyeAt = (a, k) => { const x = Math.cos(a) * er[0] * k, y = Math.sin(a) * er[1] * k; return [EY[0] + x * Math.cos(ea) - y * Math.sin(ea), EY[1] + x * Math.sin(ea) + y * Math.cos(ea)]; };
+  hd = cut(.003, hd, tube(M2.map(q => [q[0], q[1], q[2] + .002, q[3]]), 1), ellipsoid([EY[0], EY[1], .100], [er[0], er[1], .030], rot(0, 0, ea * 57.3)));
+  const gash = (x, y) => { let d = 1; for (let i = 0; i + 1 < M2.length; i++) { const a = M2[i], b = M2[i + 1], t = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)); d = Math.min(d, Math.hypot(x - mix(a[0], b[0], t), y - mix(a[1], b[1], t)) - mix(a[3], b[3], t)); } return d; };
+  S.part(hd, sack, { name: 'sack', h: lite ? .0060 : .0052, w: 'head', occ: face, box: [-.12, H[1] - .09, -.13, .12, cy + .14, .14], paint: (p, n, c, s) => {
+    const f = p[2] > .045, st = fbm(p[0] * 13 + 9, p[1] * 10, p[2] * 13, 3), run = fbm(p[0] * 55, p[1] * 7, p[2] * 30, 2), d = f ? gash(p[0], p[1]) : 1, ex = p[0] - EY[0], ey = p[1] - EY[1], q = f ? Math.hypot(ex / er[0], ey / er[1]) : 9, b = f ? Math.hypot(p[0] + .044, p[1] - cy - .022) : 1;
+    const soot = Math.max(ss(.026, .004, d) * .55, ss(2.3, 1, q) * .6, ss(.038, .020, b) * .5, ss(0, .02, -ey) * ss(.075, .02, -ey) * ss(.012, .004, Math.abs(ex + .3 * run * .02)) * (f ? .55 : 0), ss(cy - .07, cy - .12, p[1]) * .45), k = mix(1, .42, ss(-.02, .34, st)) * clamp(1 + .7 * run, .5, 1.4) * (1 - soot), hole = Math.max(ss(.0015, -.0015, d), ss(1.03, .92, q));
+    for (let i = 0; i < 3; i++) s.c[i] = mix(s.c[i] * k * (i === 2 ? .92 : 1), .0015, hole); s.str = mix(s.str, 0, hole); s.sheen = mix(s.sheen, 0, hole); s.r = mix(s.r, 1, hole); } });
+  // rolled lips and lids: crisp edges the voxels cannot draw
+  const lip = (f, n, k = 1) => S.mesh(tubeMesh([...Array(n + (k ? 0 : 1))].map((_, i) => { const [x, y] = f(i / n), q = hit(face, x, y); return V.mad(q.p, q.n, .0006 + .0012 * noise(i * .9, 3, n)); }), t => .0031 + .0010 * noise(t * 19, n, 2), 5, { closed: !!k }), seam, { w: 'head' });
+  lip(t => { const m = (t < .5 ? t * 2 : 2 - t * 2) * (M2.length - 1), i = Math.min(Math.floor(m), M2.length - 2), a = M2[i], b = M2[i + 1], f = m - i, l = Math.hypot(b[0] - a[0], b[1] - a[1]), o = (mix(a[3], b[3], f) + .0022) * (t < .5 ? 1 : -1); return [mix(a[0], b[0], f) - (b[1] - a[1]) / l * o, mix(a[1], b[1], f) + (b[0] - a[0]) / l * o]; }, 56);
+  lip(t => eyeAt(t * PI2, 1.10 + .06 * noise(t * 9, 1, 1)), 22);
+  S.place(lathe([[.0165, -.004], [.0150, .0010], [.0110, .0042], [.0090, .0050]], 18), [EY[0], EY[1] - .001, .076], [.1, 0, 1], tint(M.glass, { emit: 2 }), { w: 'head' });
+  S.place(lathe([[.0100, .003], [.0085, .0068], [.0045, .0090], [0, .0096]], 16), [EY[0], EY[1] - .001, .076], [.1, 0, 1], tint(M.glass, { emit: 1 }), { w: 'head' });
+  for (let i = 0; i < 10; i++) { const m = (i + .6) / 10.2 * (M2.length - 1), k = Math.floor(m), c = V.lerp(M2[k], M2[k + 1], m - k), g = mix(M2[k][3], M2[k + 1][3], m - k) + ri(.0075, .0115), tx = M2[k + 1][0] - M2[k][0], ty = M2[k + 1][1] - M2[k][1], l = Math.hypot(tx, ty), tl = ri(-.4, .4), nx = -ty / l + tx / l * tl, ny = tx / l + ty / l * tl, a = hit(face, c[0] + nx * g, c[1] + ny * g), b = hit(face, c[0] - nx * g, c[1] - ny * g); S.mesh(tubeMesh(curve([V.mad(a.p, a.n, -.003), V.mad(a.p, a.n, .0030), V.mad(V.lerp(a.p, b.p, .5), a.n, .0070), V.mad(b.p, b.n, .0030), V.mad(b.p, b.n, -.003)], 3), .0023, 5), thread, { w: 'head' }); }
+  const bp = hit(face, -.044, cy + .022), by = { p: V.mad(bp.p, bp.n, .0045), n: V.norm([-.16, -.06, 1]) }; S.place(lathe([[.0228, -.002], [.0238, .002], [.0222, .0056], [.0185, .0062], [.0165, .0040], [0, .0036]], 26), by.p, by.n, tint(M.gloss, { hex: '#2a1712', coat: .7, r: .32 }), { w: 'head' });
+  for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = V.norm(V.cross([0, 1, 0], by.n)), Y = V.cross(by.n, X); S.place(lathe([[.0030, -.001], [.0028, .0006], [0, .0004]], 8), V.add(V.mad(by.p, by.n, .0036), V.add(V.mul(X, x * .0062), V.mul(Y, y * .0062))), by.n, tint(M.gloss, { hex: '#050303' }), { w: 'head' }); }
+  S.mesh(tubeMesh(curve([V.add(by.p, [.004, -.004, .006]), V.add(by.p, [.007, -.022, .012]), V.add(by.p, [.004, -.036, .008]), V.add(by.p, [.009, -.052, .013])], 3), .0011, 4), thread, { w: 'head' });
+  for (const r of [45, -45]) S.place(moved(tubeMesh([[-.0090, 0, .0030], [-.005, 0, .0066], [.005, 0, .0066], [.0090, 0, .0030]], .0017, 5), [0, 0, 0]), by.p, by.n, tint(M.rope, { hex: '#c9b083' }), { w: 'head', roll: r });
+  S.stitches(hd, [[.006, cy + .10, .10], [.010, cy + .07, .13], [.004, cy + .045, .15]], { len: .013, gap: .0050, r: .0015, across: true }, thread, { w: 'head' });
+  S.cord(hd, [[0, cy - .078, .16], [.002, cy - .10, .14], [0, cy - .125, .11]], .0022, seam, { w: 'head', sub: 4, sides: 5 }); S.cord(hd, [[.10, cy + .06, 0], [.13, cy, -.004], [.12, cy - .06, 0], [.09, cy - .10, 0]], .0026, seam, { w: 'head', mirror: true, sub: 5, sides: 5 });
+  S.stitches(hd, [[-.060, cy - .066, .12], [-.030, cy - .095, .12], [0, cy - .102, .12]], { len: .010, gap: .005, r: .0013, across: true }, thread, { w: 'head' });
+  C.hd = hd;
+}
+function hat({ S, cy }) {
+  // ---- crooked witch hat
+  const hy = cy + .070, felt = tint(M.felt || M.wool, { hex: '#1e1713', scale: 13, str: .5 });
+  S.sheet((u, v) => { const a = u * PI2, s = Math.sin(a), c = Math.cos(a), r = mix(.088, .240 + .016 * noise(s * 3, c * 3, 7), v), w = v * v; return [s * r, hy + .018 + .016 * c * v + w * (.045 * Math.sin(a * 2 + .7) - .030) + .010 * v * noise(s * 7, c * 7, v * 3) - (v > .9 ? .012 * Math.abs(noise(u * 60, 1, 4)) : 0), -.008 + c * r]; }, 84, 14, felt, { thick: .007, w: 'head', closedU: true, paint: road(.9) });
+  let hat = tube([[0, hy + .005, -.008, .101], [0, hy + .07, -.012, .084], [.006, hy + .145, -.022, .064], [.026, hy + .215, -.030, .046], [.064, hy + .268, -.036, .031], [.112, hy + .286, -.040, .019], [.150, hy + .262, -.046, .0085]], 5); hat = I(.003, hat, plane([0, hy + .012, 0], [0, -1, 0]));
+  hat = disp(hat, folds([{ c: [.01, hy + .15, -.02], r: .12, amp: .016, ax: [.1, 1, 0], f: 24, s: 3, sl: .3 }, { c: [.05, hy + .25, -.03], r: .1, amp: .012, ax: [1, .6, 0], f: 30, s: 6, sl: .4 }], .004), .02);
+  S.part(hat, felt, { name: 'hat', h: .0072, w: 'head', box: [-.13, hy, -.14, .18, hy + .33, .12], paint: road(.9) });
+  const band = [...Array(12)].map((_, i) => { const a = i / 12 * PI2; return [Math.sin(a) * .14, hy + .036 + .005 * Math.sin(a * 2), -.01 + Math.cos(a) * .14]; }); for (const q of [0, .013]) S.cord(hat, band.map(p => [p[0], p[1] + q, p[2]]), .0062, rope, { closed: true, w: 'head', sub: 5, sides: 7 });
+  S.stitches(hat, [[.02, hy + .06, .20], [.05, hy + .13, .16], [.06, hy + .20, .12], [.09, hy + .27, .08]], { len: .012, gap: .0055, r: .0014, across: true, sub: 5 }, rope, { w: 'head' });
+  const ph = project2(hat, [-.03, hy + .10, .16]); S.place(plate([[-.024, -.026], [.022, -.022], [.026, .020], [-.020, .025]], .003, .001), V.mad(ph.p, ph.n, -.001), ph.n, tint(M.oxblood, { role: 0, hex: '#6d1a12', layer: 2, coat: 0, r: .85 }), { w: 'head', roll: 12 }); for (let i = 0; i < 8; i++) { const a = i / 8 * PI2 + .3; S.place(tubeMesh([[-.005, 0, .002], [0, 0, .0038], [.005, 0, .002]], .0013, 4), V.add(ph.p, V.add(V.mul(V.norm(V.cross([0, 1, 0], ph.n)), Math.cos(a) * .026), [0, Math.sin(a) * .025, 0])), ph.n, rope, { w: 'head', roll: a * 57.3 }); }
+  for (const [r, l] of [[62, .17], [74, .13]]) { const a = project2(hat, [.11, hy + .05, -.02]); S.sheet((u, v) => { const b = V.add(a.p, V.mul(V.norm([Math.cos(r / 57.3) * .8, Math.sin(r / 57.3), -.35]), v * l)), wd = .015 * Math.pow(Math.sin(Math.min(1, v * .92 + .08) * Math.PI), .6) + .0008; return [b[0] + .02 * v * v, b[1], b[2] + (u - .5) * 2 * wd]; }, 4, 14, tint(M.wool, { role: 0, hex: '#0c0c10', layer: 9, r: .4, sheen: .3 }), { thick: .002, w: 'head' }); }
+}
+function neck({ S, J, H }) { const nk = cone([0, H[1] - .01, -.004], [0, J.neck[1] - .03, -.016], .053, .056); S.part(nk, sack, { name: 'neck', h: .012 }); }
+/** His own extra: a noose, and the straw that comes out where the head goes on. */
+function noose({ S, H, ri, straw }) {
+  for (const y of [-.034, -.020]) S.mesh(tubeMesh([...Array(20)].map((_, i) => { const a = i / 20 * PI2; return [Math.sin(a) * .060, H[1] + y + .010 * Math.cos(a), -.006 + Math.cos(a) * .060]; }), .0092, 7, { closed: true }), rope, { w: 'neck' });
+  const o = S.wear.body === 'guy' ? .024 : 0, nz = S.chain('noose', 'chest', [[.012, H[1] - .036, .066], [.018, H[1] - .10, .115 + o], [.022, H[1] - .19, .128 + o], [.022, H[1] - .28, .126 + o], [.020, H[1] - .36, .124 + o]], { stiff: .03, damp: .96, body: true }), nw = (x, y, z, o) => { o.fill(0); Sculpt.along(nz, (H[1] - .036 - y) / .324, o); };
+  S.mesh(tubeMesh(curve(nz.pts, 5), .0092, 7), rope, { w: nw }); for (let i = 0; i < 7; i++) S.mesh(tubeMesh([...Array(12)].map((_, k) => { const a = k / 12 * PI2, c = V.lerp(nz.pts[2], nz.pts[3], i / 7); return V.add(c, [Math.cos(a) * .0135, .004 * Math.sin(a), Math.sin(a) * .0135]); }), .0066, 6, { closed: true }), rope, { w: nw });
+  for (let i = 0; i < 26; i++) { const a = i / 26 * PI2; straw([Math.sin(a) * .066, H[1] - .040, -.004 + Math.cos(a) * .066], [Math.sin(a), ri(-.9, .25), Math.cos(a)], 4, .085, { w: 'neck', r: .008, sp: .35 }); }
+}
+function coat({ S, J, lite, ri, straw, patch, sew }) {
+  const E = J.foreL, W = J.handL, X = S.rig.hand.X, rag = tint(M.burlap, { hex: '#4d3a22', scale: 10 }), lining = tint(rag, { role: ROLE.second });
+  // ---- patched coat with torn tails and a ragged poncho
+  const y0 = J.hips[1] + .035, bulk = SU(.05, torsoShape(S.rig, { chest: [.142, .165, .100], belly: [.108, .12, .087], pelvis: [.118, .095, .096], sh: .056, trap: .040, k: .08 }), symX(armShape(S.rig, { del: .062, up: .054, elbow: .047, fore: .052, wrist: .054, k: .05 })));
+  const fl = bodyFolds(S.rig, { amp: .013, seed: 51, f: 20 }); let coat = disp(bulk, folds(fl, .003), .022); coat = waistCut(coat, y0); coat = I(.004, coat, (x, y, z) => (Math.abs(x) - W[0]) * X[0] + (y - W[1]) * X[1] + .03 + .010 * noise(x * 60, y * 60, z * 60)); coat = cut(.010, coat, cone([0, J.neck[1] + .05, .05], [.004, J.chest[1] - .02, .16], .052, .010));
+  const cm = tint(M.wool, { hex: '#37361f', scale: 10, str: .8, sheen: .25, wear: lin('#77704a'), wearAmt: .5, dirt: .9 });
+  S.part(coat, cm, { name: 'coat', h: .0116, occ: bulk, depth: 0, under: (x, y, z) => Math.max(Math.abs(x) - .17, J.chest[1] - .04 - y, Math.abs(x) < .06 ? z : -1), // nobody sees the chest below the poncho
+    box: [-W[0] - .06, W[1] - .02, -.19, W[0] + .06, J.neck[1] + .05, .2], paint: road(.6) });
+  S.part(disp(cone([0, J.neck[1] + .0, .02], [.004, J.chest[1] - .03, .055], .055, .040), folds([{ c: [0, J.chest[1] + .05, .09], r: .13, amp: .008, d: [1, .2, 0], f: 30, s: 3 }], 0), .008), lining, { name: 'shirt', h: .010 });
+  patch(coat, [.24, E[1] + .015, .15], .062, .068, tint(M.oxblood, { role: 0, hex: '#6d1a12', layer: 2, coat: 0, r: .88, scale: 12 }), .2); patch(coat, [-.27, E[1] - .03, .15], .060, .055, rag, -.3); patch(coat, [-.07, J.spine2[1] - .02, .2], .064, .074, tint(rag, { hex: '#6b4f2a' }), .08);
+  const cb = SU(.05, bulk, cone([0, J.neck[1] - .03, -.015], [0, J.neck[1] + .06, -.012], .080, .062));
+  const pon = mantle(S, tint(M.burlap, { role: ROLE.second, hex: '#54250f', scale: 9, r: .97, str: 1, sheen: 0 }), { r0: .072, r1: .44, y: J.neck[1] + .03, body: cb, a0: 8, a1: 352, shape: u => 1 + .12 * noise(u * 9, 3, 1) - .22 * Math.pow(Math.abs(((u * 17 + .6 * noise(u * 11, 5, 2)) % 1 + 1) % 1 - .5) * 2, 1.5), squashZ: .95, steps: 96, nu: 84, nv: 20, mu: 130, mv: 16, seed: 8, thick: .007, fine: .006, back: lining, paint: (p, n, c, s, u, v) => { const g = fbm(p[0] * 9, p[1] * 9, p[2] * 9 + 4, 3), k = fbm(p[0] * 60, p[1] * 9, p[2] * 60, 2), hem = ss(.72, 1, v + g * .3), w = v + .012 * noise(u * 14, 2, 6), band = Math.max(ss(.055, .035, Math.abs(w - .40)), ss(.075, .05, Math.abs(w - .66))); for (let i = 0; i < 3; i++) s.c[i] = mix(mix(s.c[i] * clamp(1 + .8 * g + 1.1 * k, .4, 1.8), WEFT[i], band * .82), MUD[i] * .5, hem * .75); } });
+  sew(pon, null, .115, .50, .085, .075, .25, tint(M.denim, { role: 0, hex: '#2b3442' })); sew(pon, null, .87, .42, .070, .085, -.18, tint(M.burlap, { hex: '#7a5c30', scale: 10 })); sew(pon, null, .56, .55, .095, .080, .2, cm); sew(pon, null, .30, .62, .070, .070, -.3, tint(M.burlap, { hex: '#7a5c30', scale: 10 }));
+  for (let i = 0, N = lite ? 18 : 34; i < N; i++) { const u = (i + ri(.2, .8)) / N, v = .93, a = pon(u, v - .035), b = pon(u + ri(-.002, .002), v + .02), o = V.norm([a[0], 0, a[2] + .01]); S.mesh(tubeMesh([V.mad(a, o, .003), V.mad(V.lerp(a, b, .5), o, .0085), V.mad(b, o, .003)], .0017, 3), rope); if (i % 2 && !lite) { const t = pon(u, 1), l = ri(.02, .055); S.mesh(tubeMesh([V.add(t, [0, .004, 0]), V.add(t, [ri(-.006, .006), -l * .55, ri(-.006, .006)]), V.add(t, [ri(-.012, .012), -l, ri(-.01, .01)])], .0011, 3), tint(M.rope, { hex: '#6b3a1e' })); } }
+  // the panels are whipped together over the shoulders and along the opening
+  const whip = (uv, n, l, m = thread, q = .0021) => { for (let i = 0; i < n; i++) { const [u, v, du, dv] = uv((i + .5) / n), k = ri(.8, 1.2) * l, A = pon(u - du * k, v - dv * k), B = pon(u + du * k, v + dv * k), C = pon(u, v), o = V.norm([C[0], .16, C[2] + .01]); S.mesh(tubeMesh([V.mad(A, o, .002), V.mad(C, o, .0090), V.mad(B, o, .002)], q, 4), m); } };
+  for (const s of [-1, 1]) { whip(t => [.5 + s * .262 + .01 * noise(t * 7, s, 1), mix(.10, .86, t), .010, s * .012], lite ? 9 : 17, 1); whip(t => [.5 + s * .485, mix(.08, .92, t), .012, .008 * s], lite ? 7 : 14, 1, rope, .0019); }
+  // sleeves bound with twine
+  for (const [t0, n] of lite ? [[.80, 3]] : [[.80, 4], [.30, 2]]) for (let i = 0; i < n; i++) { const c = V.lerp(E, W, t0 + i * .034); S.cord(coat, [...Array(9)].map((_, k) => { const a = k / 9 * PI2; return V.add(V.mad(c, X, .008 * Math.sin(a + i)), V.add(V.mul(S.rig.hand.Y, Math.cos(a) * .10), V.mul(S.rig.hand.Z, Math.sin(a) * .10))); }), .0048, rope, { closed: true, sub: 2, sides: 5, mirror: true }); }
+  for (const s of [1, -1]) straw([W[0] * s - X[0] * .02 * s, W[1] + .015, W[2]], [X[0] * s, X[1], X[2]], 30, .066, { w: s > 0 ? 'twistL' : 'twistR', r: .036, sp: .62 });
+  const rb = belt(S, coat, y0 + .016, .020, .018, rope, { bk: null, off: .004 }); belt(S, coat, y0 + .034, .018, .016, rope, { bk: null, off: .004, tilt: .006 });
+  { const a = rb.at(20).p, c = S.chain('ropeend', 'hips', [a, V.add(a, [.01, -.09, .025]), V.add(a, [.012, -.18, .028]), V.add(a, [.014, -.27, .026])], { stiff: .02, damp: .96, legs: true }), w = (x, y, z, o) => { o.fill(0); Sculpt.along(c, (a[1] - y) / .27, o); }; S.mesh(tubeMesh(curve(c.pts, 5), .0095, 7), rope, { w }); S.mesh(moved(dome(.016, .012, 10, 4), V.add(c.pts[3], [0, .01, 0])), rope, { w }); for (let i = 0; i < 12; i++) { const an = i * 2.4; S.mesh(tubeMesh([c.pts[3], V.add(c.pts[3], [Math.cos(an) * .008, -.025, Math.sin(an) * .008]), V.add(c.pts[3], [Math.cos(an) * .014, -.05, Math.sin(an) * .014])], .0016, 4), rope, { w }); } }
+  const sk = coatSkirt(S, cm, { hem: u => .46 - .12 * ss(.3, .5, u) * (1 - ss(.5, .7, u)), a0: 30, a1: 330, y0: y0 + .02, waist: girth(coat, y0 + .02, -.004, 48, .008), hemR: [.35, .35], tatter: .14, paint: road(.6), collider: U(symX(legShape(S.rig, { thigh: .076, knee: .066, calf: .074, ankle: .07 })), ellipsoid([0, J.hips[1] - .02, -.004], [.120, .095, .100])), seed: 11, K: 11, seg: 5, steps: 92, back: lining, thick: .007, fine: .010, nu: 108, nv: 20 });
+  sew(sk.pos, sk.w, .16, .42, .095, .105, .12, tint(M.burlap, { hex: '#6b4f2a', scale: 10 })); sew(sk.pos, sk.w, .86, .56, .100, .085, -.2, tint(M.oxblood, { role: 0, hex: '#5a1a12', layer: 2, coat: 0, r: .88, scale: 10 })); sew(sk.pos, sk.w, .62, .38, .10, .10, .3, tint(M.denim, { role: 0, hex: '#2b3442' }));
+  const leg = trousers(S, tint(M.cloth, { hex: '#2b2521', scale: 11, str: .7 }), { thigh: .066, knee: .056, calf: .060, ankle: .052, tuck: .24, h: .0142, amp: .010, hipW: .112, hipD: .088, rise: .045, depth: 0, under: (x, y, z) => Math.max(z + .016, .74 - y), paint: road(.7) });
+  patch(leg, [J.shinL[0], J.shinL[1] + .02, .2], .07, .078, tint(M.oxblood, { role: 0, hex: '#6d1a12', layer: 2, coat: 0, r: .88, scale: 12 }), .12); patch(leg, [-J.shinL[0], J.shinL[1] + .16, .2], .062, .06, rag, -.2);
+  boots(S, tint(M.boot, { hex: '#2b1c10', r: .6, coat: .1 }), { top: .27, r: .060, plat: .012, toe: .052, point: .25, laces: 4, strapMat: M.iron, wrinkles: .007, laceHex: '#a5834e' });
+  for (const s of [1, -1]) straw([J.footL[0] * s, .262, -.004], [0, 1, 0], 26, .06, { w: s > 0 ? 'shinL' : 'shinR', r: .052, sp: .5 });
+  hands(S);
+}

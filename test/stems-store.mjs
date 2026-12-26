@@ -1,0 +1,14 @@
+// node test/stems-store.mjs   packs + Opus + IndexedDB in headless Chrome on a file:// page. Synthetic sound. Also part of `node test/stems-song.mjs store,…`
+import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url'; import { writePack } from '../tools/packs/pack.mjs'; import { launch, fileUrl } from '../tools/shot.mjs';
+export function prepareStore() {
+  const dir = 'test/out/packs-test'; fs.rmSync(dir, { recursive: true, force: true }); const u = new Uint32Array(20 << 18); for (let i = 0; i < u.length; i++) u[i] = Math.imul(i, 2654435761) >>> 0; const buf = Buffer.from(u.buffer); writePack('stems-test', buf, { licence: 'none' }, dir); writePack('stems-damaged', buf.subarray(0, 9 << 20), {}, dir); writePack('stems-gone', buf.subarray(0, 9 << 20), {}, dir);
+  { const f = path.join(dir, 'stems-damaged.1.js'), s = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, s.slice(0, 5000) + (s[5000] === 'A' ? 'B' : 'A') + s.slice(5001)); fs.unlinkSync(path.join(dir, 'stems-gone.1.js')); }
+  execFileSync(process.execPath, ['tools/build.mjs', '--entry=test/stems-store.js', '--out=test/out/stems/store/index.html', '--dev'], { stdio: 'inherit' });
+}
+export async function storeTest(page) {
+  await page.goto(fileUrl('test/out/stems/store/index.html')); const r = await page.evaluate(() => window.done);
+  console.log(JSON.stringify(r)); assert.equal(r.error, undefined); assert.deepEqual(r.has, [true, false]); assert.ok(r.pack.ok); assert.match(r['stems-damaged'], /pack-damaged/); assert.match(r['stems-gone'], /pack-missing/); assert.match(r['stems-none'], /pack-missing/); assert.match(r.abortPack, /^AbortError/);
+  for (const p of Object.values(r.get.round)) for (const c of p) { assert.equal(c.lag, 0); assert.ok(Math.abs(c.frac) < .05, `frac ${c.frac}`); assert.ok(c.sameLength); assert.ok(c.snr > 8, `snr ${c.snr}`); } // a lossy codec on noise bursts: this only says it is the same sound. Alignment is what must be exact
+  assert.deepEqual(r.usage, ['c', 'a', 'b']); assert.deepEqual(r.after, ['c', 'a']); assert.deepEqual(r.afterD, ['d', 'c']); assert.equal(r.reopened, true); assert.equal(r.tooBig, 'QuotaExceededError'); assert.equal(r.missing, null); if (r.idleGap < 5) assert.ok(r.pack.gap < 8 && r.put.gap < 8 && r.get.gap < 8, `page stays free: ${r.pack.gap} ${r.put.gap} ${r.get.gap} ms`); else console.log(`page gaps not judged: the idle page already had ${r.idleGap} ms on this busy PC`); console.log('store ok');
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { prepareStore(); const { browser, page } = await launch({ args: ['--use-fake-device-for-media-stream'] }); page.setDefaultTimeout(0); try { await storeTest(page); } finally { await browser.close(); } }

@@ -1,0 +1,15 @@
+// Opens the test page with a video file playing as the camera and checks the whole path. node test/drums-eyes-live.mjs <file.mjpeg|none> [seconds] [shot.png]
+import { launch, fileUrl } from '../tools/shot.mjs'; import path from 'node:path';
+const [file = 'none', sec = '6', shot] = process.argv.slice(2), args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(file === 'none' ? [] : ['--use-file-for-fake-video-capture=' + path.resolve(file)])];
+const { browser, page, logs } = await launch({ size: [1024, 720], args }); const q = (f, a) => page.evaluate(f, a);
+try {
+  await page.goto(fileUrl('test/out/drums-eyes.html')); await page.waitForFunction('window.page'); console.log('cameras', JSON.stringify(await q(() => eyes.cameras())));
+  const t = await q(async () => { const a = performance.now(), ok = await eyes.open(), b = performance.now(); while (!log.frames.length && performance.now() - a < 20000) await new Promise(r => setTimeout(r, 5)); return { ok, camera: b - a, first: performance.now() - a, load: eyes.loadMs }; }); console.log('open', JSON.stringify(t));
+  await page.waitForTimeout(sec * 1000); if (shot) await page.screenshot({ path: shot });
+  console.log(JSON.stringify(await q(() => { const f = log.frames, gap = f.slice(1).map((x, i) => x.t - f[i].t), age = f.map(x => x.at - x.t).sort((a, b) => a - b); return { state: eyes.state, stats: eyes.stats, seen: eyes.seen, n: f.length, ok: f.filter(x => x.ok).length, gaps: gap.slice(20, 32).map(x => +x.toFixed(1)), age: [age[age.length * .1 | 0], age[age.length >> 1], age[age.length * .9 | 0]], states: log.states, errors: log.errors.slice(0, 5), track: eyes.cam.track?.getSettings() }; }), null, 1));
+  console.log('time and cost', JSON.stringify(await q(() => {
+    const q = (a, p) => { a = [...a].sort((x, y) => x - y); return a.length ? +a[Math.min(a.length - 1, a.length * p | 0)].toFixed(3) : null; }, cap = log.video.filter(x => x.cap).map(x => x.cap), d = []; for (const f of log.frames.slice(5)) { let b = 1e9; for (const c of cap) if (Math.abs(f.t - c) < Math.abs(b)) b = f.t - c; if (Math.abs(b) < 200) d.push(b); }
+    const v = document.querySelector('video'), c = new OffscreenCanvas(8, 8), g = c.getContext('2d'); g.drawImage(v, 0, 0, 8, 8); const px = g.getImageData(0, 0, 8, 8).data; return { captureTimes: cap.length, compared: d.length, 'ours minus browser ms (10, 50, 90 %)': [q(d, .1), q(d, .5), q(d, .9)], 'main thread ms (50, 99 %, max)': [q(log.own, .5), q(log.own, .99), q(log.own, 1)], video: [v.videoWidth, v.videoHeight, v.paused, v.currentTime], previewBrightness: px.filter((_, i) => i % 4 === 1).reduce((a, b) => a + b) / 64 };
+  })));
+  console.log('closed', JSON.stringify(await q(async () => { const t = eyes.cam.track; eyes.close(); const n = log.frames.length; await new Promise(r => setTimeout(r, 400)); return { ended: t.readyState, preview: eyes.preview, more: log.frames.length - n, state: eyes.state.id }; })));
+} finally { console.log(logs.slice(0, 20).join('\n')); await browser.close(); }

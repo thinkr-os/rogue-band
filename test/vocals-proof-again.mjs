@@ -1,0 +1,13 @@
+// A real game chart written anew by the chart writer as it is now, from the same separated voice and the same heard words (taken back out of the old chart's notes), so that a fix in the writer can be judged without 15 minutes on the graphics card.
+//   node test/vocals-proof-again.mjs widow …      reads charts/<name>.{json,voice.i16,mix.i16}, writes charts/r-<name>.*
+import fs from 'node:fs'; import { Ear, writeVocals } from '../src/vocals/chart/core.js';
+const P = 'test/out/band/proof', f32 = (f) => { const b = fs.readFileSync(f), a = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] / 32768; return o; };
+for (const name of process.argv.slice(2)) {
+  const old = JSON.parse(fs.readFileSync(`${P}/charts/${name}.json`)), { rate } = JSON.parse(fs.readFileSync(`${P}/charts/${name}.info.json`)), v = f32(`${P}/charts/${name}.voice.i16`), m = f32(`${P}/charts/${name}.mix.i16`), words = [];
+  for (const n of old.vocals.voices[0].notes) { const w = words.at(-1); if (n.join && w && n.t - w.end < .4) { w.text += n.text || ''; w.end = n.t + n.dur; } else if (n.text) words.push({ t: n.t, end: n.t + n.dur, text: n.text.trim(), p: .8 }); }
+  const mixLevel = [], hop = rate.mix / 10; for (let i = 0; i < m.length; i += hop) { let s = 0; const e = Math.min(m.length, i + hop); for (let k = i | 0; k < e; k++) s += m[k] * m[k]; mixLevel.push(10 * Math.log10(s / Math.max(1, e - i) + 1e-12)); }
+  const E = new Ear({ sampleRate: rate.voice, seconds: v.length / rate.voice, stereo: false }); for (let a = 0; a < v.length; a += 1 << 17) E.push(v.subarray(a, a + (1 << 17))); const H = E.finish({ mixLevel }), { vocals: _, ...base } = old, V = writeVocals(H, { heard: old.vocals.lyrics === 'none' ? null : { words, lang: old.vocals.lang }, chart: base });
+  fs.writeFileSync(`${P}/charts/r-${name}.json`, JSON.stringify({ ...base, vocals: V })); fs.copyFileSync(`${P}/charts/${name}.info.json`, `${P}/charts/r-${name}.info.json`); fs.copyFileSync(`${P}/charts/${name}.voice.i16`, `${P}/charts/r-${name}.voice.i16`); fs.copyFileSync(`${P}/charts/${name}.mix.i16`, `${P}/charts/r-${name}.mix.i16`);
+  for (const [a, b] of [[`songs/r-${name}.mp3`, `songs/${name}.mp3`], [`voice/r-${name}.wav`, `voice/${name}.wav`]]) if (fs.existsSync(`${P}/${b}`) && !fs.existsSync(`${P}/${a}`)) fs.copyFileSync(`${P}/${b}`, `${P}/${a}`);
+  console.log(`${name}: ${words.length} words | spoken ${old.vocals.spoken} -> ${V.spoken}, lines ${old.vocals.voices[0].phrases.length} -> ${V.voices[0].phrases.length}, notes ${old.vocals.voices[0].notes.length} -> ${V.voices[0].notes.length}`);
+}

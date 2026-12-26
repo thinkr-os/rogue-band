@@ -1,0 +1,19 @@
+import { newGame, makeLibrary } from './modes-lib.mjs'; import { playHeist } from './modes-lib-heist.mjs'; import { career } from './modes-lib-career.mjs';
+import { SHOP } from '../src/modes/catalog.js'; import { ACHIEVEMENTS } from '../src/modes/achievements.js'; import { DISTRICTS } from '../src/modes/career/districts.js'; import { contractsOf } from '../src/modes/contracts.js'; import { DIFFICULTIES } from '../src/core/types.js';
+const quick = (g, id, o = {}) => ({ songId: id, difficulty: 'medium', mode: 'quickplay', modifiers: [], ...o });
+/** Plays until there is nothing left to earn, or 1,500 turns have gone by. */
+export function everything(seed) {
+  const g = newGame({ lib: makeLibrary(300, { analyzed: 1 }), skill: .7, seed, learn: .0006 }), v = g.profile.v, s = g.x.shop, when = {}; let n = 0; const has = id => !!v.achievements[id], shop = () => { for (const i of SHOP.map(i => s.item(i.id)).filter(i => i.state === 'buyable').sort((a, b) => a.price - b.price)) s.buy(i.id); const o = s.view().owned; for (const q of [.25, .5, .75, 1]) if (o >= SHOP.length * q) when[`${q * 100}% of the shop`] ??= g.profile.v.stats.songs; };
+  const pick = (id, o, result) => () => g.play(quick(g, g.lib.songs[id].id, o), { result });
+  // Things the made-up player's model never does by itself: a perfect Expert, a ten-minute song, a disaster, a rescue, a monster streak.
+  const SCRIPT = { 61: () => { for (let i = 0; i < 11; i++) g.practice.nextRate({ rate: 1, start: 0, end: 9 }, { songId: 'song1-1', difficulty: 'medium', hits: 9, misses: 0, sections: [] }); }, 101: () => { g.x.party.start({ players: [{ name: 'A' }, { name: 'B' }], rounds: 1 }); g.play(g.x.party.request()); g.play(g.x.party.request()); }, 201: pick(3, {}, { duration: 640, failed: false }), 211: pick(4, {}, { failed: true, failedAt: 12 }), 221: pick(5, {}, { failed: false, lowRock: .03 }), 231: pick(6, {}, { bestStreak: 760, failed: false }), 241: pick(8, { difficulty: 'expert' }, { failed: false, percent: 100, misses: 0, fc: true, stars: 6 }) };
+  career(g, { difficulty: 'medium', onSong: shop }); when['the city'] = v.stats.songs; for (const u of ['bail', 'papers']) v.heist.upgrades[u] = 1;
+  while (n++ < 1500 && (ACHIEVEMENTS.some(a => !has(a.id)) || s.view().owned < SHOP.length)) {
+    shop(); if (SCRIPT[n]) { SCRIPT[n](); continue; } if (!has('daily7') && !g.x.challenges.daily().done) { g.play(g.x.challenges.dailyRequest({ difficulty: 'easy' })); continue; }
+    if (n % 12 === 0 && (!has('heat10') || !has('cursed3') || !has('collector') || !has('crew5'))) { for (const p of g.heist.hub().packs.concat(g.heist.hub().upgrades)) if (p.can) g.heist.buyUpgrade(p.id); playHeist(g, { heat: v.heist.heat, wit: .8, difficulty: 'medium', taste: has('cursed3') ? undefined : 'cursed' }); continue; }
+    if ((!has('night') || !v.owned.includes('board:donair')) && n % 40 === 0) { const d = new Date(g.clock.t); d.setHours(27, 0, 0, 0); g.clock.t = d.getTime(); } if (!has('sweep') && n % 3 === 0) { const d = DISTRICTS[0], weak = ['g1', 'g2', 'g3', 'g4', 'g5', 'encore', 'boss'].map(k => `${d.id}.${k}`).find(k => v.career.gigs[k]?.stars < 5 || !v.career.gigs[k]); if (weak) { g.play(g.career.request(weak, { difficulty: 'easy' })); continue; } }
+    if (!has('hustler') && n % 5 === 0) { const x = DISTRICTS.flatMap(d => g.career.district(d.id).gigs).find(x => !x.hustle.done); if (x) { g.play(g.career.request(x.id)); continue; } }
+    const mods = n % 7 === 1 ? contractsOf(3).slice(n % 15, n % 15 + 1) : n % 21 === 2 ? ['mirror', 'heldHostage', 'openSeason'] : []; const id = n % 9 === 0 ? g.lib.songs[7].id : g.lib.songs[(n * 23) % 300].id; g.play(quick(g, id, { difficulty: mods.length === 3 ? 'easy' : DIFFICULTIES[has('climb') ? 1 + n % 4 : n % 5], modifiers: mods }));
+  }
+  return { g, when, missing: [...ACHIEVEMENTS.filter(a => !has(a.id)), ...SHOP.filter(i => !['owned', 'equipped'].includes(s.item(i.id).state))].map(x => x.id) };
+}

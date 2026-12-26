@@ -1,0 +1,5 @@
+// The real game with the crew's own HUD plugged in, as src/main.js will have it: writes a copy of main.js beside the page and builds that.   node test/crew-page.mjs [out=test/out/crew/index.html]
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+const out = process.argv[2] || 'test/out/crew/index.html', dir = path.dirname(out), entry = path.join(dir, 'main.js'), up = path.relative(dir, 'src').replaceAll('\\', '/'); fs.mkdirSync(dir, { recursive: true }); let s = fs.readFileSync('src/main.js', 'utf8').replaceAll("from './", `from '${up}/`);
+if (!s.includes('crewPlugin')) { s = `import { crewPlugin } from '${up}/ui/hud/crew-goal.js';\n` + s.replace('...bandPlugins]', '...bandPlugins, crewPlugin]'); if (!s.includes('crewPlugin]')) throw new Error('src/main.js looks different now'); }
+fs.writeFileSync(entry, s); console.log(execFileSync(process.execPath, ['tools/build.mjs', '--dev', `--entry=${entry.replaceAll('\\', '/')}`, `--out=${out}`], { encoding: 'utf8' }).trim());

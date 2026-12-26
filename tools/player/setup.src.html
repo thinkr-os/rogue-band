@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; connect-src https://huggingface.co https://*.huggingface.co https://*.hf.co">
+<title>ROGUE BAND: full band setup</title>
+<style>
+/*FONTS*/
+:root { --ink: #0b0a0c; --bone: #efe6d2; --paper: #eadfc7; --blood: #ff3019; --brass: #e6bd6c; --ash: #a39c94; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--ink); color: var(--bone); font: 600 1.2rem/1.4 "Big Shoulders", "Arial Narrow", sans-serif; padding: clamp(1.2rem, 4vw, 3.5rem) 1.2rem; }
+main { max-width: 46rem; margin: 0 auto; }
+h1 { font: 900 clamp(3rem, 10vw, 5rem)/.85 "Grenze Gotisch", serif; text-shadow: .045em .035em 0 var(--blood); margin-bottom: 1.4rem; }
+p { margin-bottom: 1rem; } a { color: var(--brass); } b { font-weight: 850; }
+.packs { list-style: none; padding: 0; margin: 1.6rem 0; border-top: 2px solid #3a343f; }
+.packs li { display: grid; grid-template-columns: auto 1fr auto; gap: .1rem 1rem; padding: .9rem 0; border-bottom: 2px solid #3a343f; align-items: baseline; }
+.packs input { width: 1.3rem; height: 1.3rem; accent-color: var(--blood); align-self: center; }
+.packs small { grid-column: 2 / 4; color: var(--ash); font-size: 1rem; }
+.packs label { font-weight: 850; } .packs .state { color: var(--brass); font-variant-numeric: tabular-nums; }
+button { font: 900 1.7rem/1 "Big Shoulders Stencil", "Big Shoulders", Impact, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--bone); background: #c9200f; border: 0; padding: .7em 1.1em .62em; cursor: pointer; }
+button:hover:not(:disabled) { background: #e02a16; } button:disabled { background: #4a3431; color: #b7aaa3; cursor: default; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+.meter { height: .8rem; background: #2a262e; margin: 1.4rem 0 .6rem; } .meter i { display: block; height: 100%; width: 100%; background: var(--blood); transform-origin: 0 50%; transform: scaleX(0); }
+#say { min-height: 3.4rem; } #say.bad { color: #ff8a78; } #say.good { color: var(--brass); }
+.small { color: var(--ash); font-size: 1rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Bring the whole band</h1>
+<p>The game already plays any song you give it. These two extras let it <b>take songs apart</b>, so your part is the one the guitarist, drummer or singer really played, and <b>hear the words</b>, so you can sing them.</p>
+<p>They come straight from the people who made them and are saved next to the game. After that, everything runs on this computer. Your music is never sent anywhere.</p>
+<ul class="packs">
+<li><input type="checkbox" id="apart" checked><label for="apart">Take songs apart</label><span class="state" id="apart-state">100 MB</span><small>Hybrid Transformer Demucs by Meta AI, and Mel-Band RoFormer Guitar by becruily. Needs a graphics card. For your own, non-commercial use.</small></li>
+<li><input type="checkbox" id="words" checked><label for="words">Hear the words</label><span class="state" id="words-state">574 MB</span><small>Whisper large-v3-turbo by OpenAI, MIT License. Only needed for singing.</small></li>
+</ul>
+<button id="go">Choose the game's folder</button>
+<div class="meter" hidden><i></i></div>
+<p id="say" role="status" aria-live="polite">Pick the folder this page is in. Chrome asks whether it may save files there: say yes.</p>
+<p class="small">Stopped halfway? Open this page again and pick the same folder. It carries on with what is missing.</p>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

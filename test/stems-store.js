@@ -1,0 +1,24 @@
+// Page for test/stems-store.mjs: packs, Opus round trip and the store, from file://
+import { createStems, hasPack, loadPack, setPackBase, packInfo } from '../src/stems/index.js';
+setPackBase('../../packs-test/'); const out = {}, stems = createStems({ settings: { v: {}, set() { } } });
+let gap = 0, last = performance.now(), live = true; const mc = new MessageChannel(); mc.port1.onmessage = () => { const n = performance.now(); gap = Math.max(gap, n - last); last = n; if (live) mc.port2.postMessage(0); }; mc.port2.postMessage(0); const longest = () => { const g = gap; gap = 0; last = performance.now(); return +g.toFixed(1); };
+/** Music-like test sound: chord with moving partials, drum-like bursts, stereo. */
+function sound(seconds, seed, stereo = true) {
+  const n = Math.round(seconds * 48000), l = new Float32Array(n), r = new Float32Array(n); let s = seed * 7919 + 1; const rnd = () => (s = Math.imul(s, 1664525) + 1013904223 | 0) / 2 ** 31;
+  for (let k = 0; k < 8; k++) { const f = 80 * (1 + k * .73) * (1 + seed * .13), p = rnd() * 3, a = .08, g = stereo ? .5 + rnd() * .5 : .75; for (let i = 0; i < n; i++) { const e = 1 - (i % 24000) / 24000, v = a * e * Math.sin(2 * Math.PI * f * i / 48000 + p); l[i] += v * g; r[i] += v * (1.5 - g); } }
+  for (let t = 0; t < n; t += 12000) for (let i = 0; i < 2400 && t + i < n; i++) { const v = rnd() * .2 * (1 - i / 2400) ** 3; l[t + i] += v; r[t + i] += stereo ? v * .8 : v; } return [l, r];
+}
+/** Lag of b against a at the best correlation, with a fraction of a sample from a parabola, and the noise below the signal there. */
+function compare(a, b) { const n = Math.min(a.length, 480000), at = (d) => { let c = 0; for (let i = 200; i < n - 200; i++) c += a[i] * b[i + d]; return c; }, c = []; let best = -Infinity, k = 0; for (let d = -80; d <= 80; d++) { c[d + 80] = at(d); if (c[d + 80] > best) { best = c[d + 80]; k = d; } } const y0 = c[k + 79] ?? 0, y1 = c[k + 80], y2 = c[k + 81] ?? 0; let e = 0, s = 0; for (let i = 0; i < a.length; i++) { e += (a[i] - b[i]) ** 2; s += a[i] ** 2; } return { lag: k, frac: +(k + .5 * (y0 - y2) / (y0 - 2 * y1 + y2)).toFixed(4), snr: +(10 * Math.log10(s / e)).toFixed(1), sameLength: a.length === b.length }; }
+window.done = (async () => {
+  out.has = [await hasPack('stems-test'), await hasPack('nope')]; out.info = { ...(await packInfo('stems-test')), sha256: undefined }; await new Promise(r => setTimeout(r, 300)); longest(); await new Promise(r => setTimeout(r, 3000)); out.idleGap = longest();
+  let t = performance.now(); const b = new Uint32Array(await loadPack('stems-test')); out.pack = { ms: Math.round(performance.now() - t), gap: longest(), ok: b.length === 20 << 18 && b.every((v, i) => v === (Math.imul(i, 2654435761) >>> 0)) };
+  for (const n of ['stems-damaged', 'stems-gone', 'stems-none']) out[n] = await loadPack(n).then(() => 'loaded', e => e.name + ' ' + e.code + ': ' + e.message);
+  { const c = new AbortController(); setTimeout(() => c.abort(), 5); t = performance.now(); out.abortPack = await loadPack('stems-test', { signal: c.signal }).then(() => 'loaded', e => e.name) + ' ' + Math.round(performance.now() - t) + ' ms'; }
+  const S = 60, parts = { guitar: sound(S, 1), bass: sound(S, 2, false), drums: sound(S, 3), vocals: null, keys: null, other: sound(S, 4) }, mk = (id) => ({ songId: id, sampleRate: 48000, duration: S, parts: Object.fromEntries(Object.entries(parts).map(([k, c]) => [k, c && { channels: c, level: .1, present: .9 }])) });
+  longest(); t = performance.now(); out.put = { bytes: await stems.put(mk('a')), ms: Math.round(performance.now() - t), gap: longest() };
+  t = performance.now(); const g = await stems.get('a'); out.get = { ms: Math.round(performance.now() - t), gap: longest(), keys: Object.keys(g.parts), nulls: [g.parts.vocals, g.parts.keys], round: {} }; for (const p in parts) if (parts[p]) out.get.round[p] = parts[p].map((c, i) => compare(c, g.parts[p].channels[i]));
+  t = performance.now(); const one = await stems.get('a', ['guitar']); out.getOne = { ms: Math.round(performance.now() - t), keys: Object.keys(one.parts) };
+  await stems.put(mk('b')); await stems.get('a', ['bass']); await stems.put(mk('c')); const u = await stems.usage(); out.usage = u.songs.map(s => s.songId); await stems.setLimit(out.put.bytes * 2.5); out.after = (await stems.usage()).songs.map(s => s.songId); await stems.put(mk('d')); out.afterD = (await stems.usage()).songs.map(s => s.songId);
+  out.has2 = [await stems.has('a'), await stems.has('d')]; stems.rest(); out.reopened = await stems.has('d'); out.tooBig = await stems.setLimit(1000).then(() => stems.put(mk('e'))).then(() => 'stored', e => e.name); out.end = await stems.usage(); out.missing = await stems.get('zzz'); live = false; return out;
+})().catch(e => ({ ...out, error: e.stack || String(e) }));

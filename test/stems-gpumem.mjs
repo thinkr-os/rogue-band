@@ -1,0 +1,5 @@
+import { execFile } from 'node:child_process';
+/** Dedicated GPU memory of this test browser, in MB, as Windows counts it (page, compositor and separator together). */
+export const gpuMemory = () => new Promise(res => execFile("powershell", ["-NoProfile", "-Command", `$all = Get-CimInstance Win32_Process -Filter "Name='chrome.exe'"; $b = @($all | Where-Object { $_.ParentProcessId -eq ${process.pid} } | ForEach-Object ProcessId); foreach ($g in ($all | Where-Object { $b -contains $_.ParentProcessId -and $_.CommandLine -match "type=gpu-process" })) { (Get-Counter "\\GPU Process Memory(pid_$($g.ProcessId)_*)\\Dedicated Usage").CounterSamples | ForEach-Object { [long]$_.CookedValue } }`], (e, out) => { const v = String(out).trim().split(/\s+/).map(Number); res(e || !v[0] ? null : Math.round(v.reduce((a, b) => a + b, 0) / 1e6)); }));
+/** Runs f and samples all the while. */
+export const watched = async (f) => { let on = true; const seen = []; const w = (async () => { while (on) { const m = await gpuMemory(); if (m) seen.push(m); } })(); await f(); on = false; await w; return seen; };

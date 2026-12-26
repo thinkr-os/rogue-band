@@ -1,0 +1,12 @@
+import { AWARDS, bandAwards } from '../../game/band/awards.js';
+/** The awards belong to the band rules (src/game/band/awards.js). This only finds them, for a band, for a band whose results came without, and for somebody who was alone. Pure. */
+const num = (v) => v > 0 && v < 99 ? v : 0, plain = (p) => ({ share: 1, saves: 0, downs: 0, unisons: 0, harmonies: 0, fired: p.starUses || 0, joinedAt: 0, awaySeconds: 0, saved: [], ...p }), show = (a, p, all) => ({ id: a.id, name: a.name, icon: a.icon, text: a.text(p, all) });
+/** One {id, name, icon, text} per player, in order. players: band.finish().players, or bare session results. */
+export function awardsOf(players) { if (players.every(p => p.award || p.ai)) return players.map(p => p.award || null); const people = players.filter(p => !p.ai).map(plain), A = bandAwards(people); let i = 0; return players.map(p => p.ai ? null : A[i++]); }
+/** Up to `max` for a night alone. Not the ones that only mean something next to other people. */
+const TOGETHER = new Set(['carried', 'ambulance', 'choir', 'poisoner', 'overtime', 'brave', 'fashionable', 'tourist', 'supplier']);
+export function honours(result, max = 3) { const p = plain(result), all = [p]; return AWARDS.filter(a => !TOGETHER.has(a.id)).map(a => ({ a, v: num(a.of(p, all)) })).filter(x => x.v > .3).sort((x, y) => y.v - x.v).slice(0, max).map(x => show(x.a, p, all)); }
+const HEAD = [[(b) => b.failed, ['The Whole Band, Out', 'Encore Cancelled', 'Booed Off Together']], [(b) => b.gold, ['Witnesses Speechless', 'Not One Mistake Between Them']], [(b) => b.stars >= 5, ['City Falls to Band', 'Nobody Left Unconvinced', 'Neighbours Move Out']], [(b) => b.stars >= 3, ['Accomplices', 'Band Refuses to Apologise', 'Loud and Mostly Together']], [() => true, ['It Was Certainly a Concert', 'Band Survives Own Show']]];
+export const headline = (b, seed = 0) => { const L = HEAD.find(([f]) => f(b))[1]; return L[seed % L.length]; };
+const SANG = [[(r, bad) => bad, ['Silenced', 'Somebody Took the Microphone Away']], [(r) => r.fc, ['Every Single Line', 'Voice Insured for Millions']], [(r) => r.stars >= 5, ['Windows Report Damage', 'Shower Wants Its Singer Back']], [(r) => r.stars >= 3, ['Dogs Join In', 'Choir Asks Politely']], [() => true, ['It Was Loud, at Least', 'Brave, Say Neighbours']]];
+export const sangLine = (r, bad, seed = 0) => { const L = SANG.find(([f]) => f(r, bad))[1]; return L[seed % L.length]; };

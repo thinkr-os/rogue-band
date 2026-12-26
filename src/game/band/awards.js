@@ -1,0 +1,56 @@
+/**
+ * One award per person on the results screen: never the same twice, always for something they really did, with the number that proves it.
+ * `of(p, all)` says how remarkable it is (0 or less = does not apply); what somebody did better than everybody else in the band counts extra, and the set that suits
+ * everybody best wins. Nobody goes home with an insult: the person who had a bad night gets the best thing about it. Pure, no randomness.
+ * A player here is session.finish() plus what the band knows: part, name, share, saved[], saves, downs, down, unisons, harmonies, fired, joinedAt, awaySeconds, fair (what
+ * an even share would have been, 1/n by default).
+ */
+const D = ['beginner', 'easy', 'medium', 'hard', 'expert'], n = (v) => Math.round(v).toLocaleString('en-US'), pc = (v) => `${v >= 99.95 ? 100 : v > 99 ? Math.floor(v * 10) / 10 : Math.round(v)}%`, mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, cap = (s) => s[0].toUpperCase() + s.slice(1);
+const times = (k) => k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`, voice = (p) => p.part === 'vocals', unit = (p) => voice(p) ? 'lines' : p.part === 'drums' ? 'hits' : 'notes', cut = (s, m = 34) => s.length <= m ? s : s.slice(0, s.lastIndexOf(' ', m) > 8 ? s.lastIndexOf(' ', m) : m) + '…';
+const section = (p, i) => { const x = p.sections?.[i]; if (!x) return ''; const same = p.sections.filter(y => y.name === x.name); return same.length > 1 ? `${x.name} ${same.indexOf(x) + 1}` : x.name; }, solo = (p) => (p.sections || []).filter(x => x.kind === 'solo' && x.total >= 10).sort((a, b) => b.percent - a.percent)[0];
+const gang = (names) => names.length < 2 ? names[0] || 'somebody' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`, uniq = (l) => [...new Set(l.filter(Boolean))];
+const fair = (p, all) => p.fair ?? 1 / all.length;
+export const AWARDS = [
+  { id: 'flawless', name: 'Flawless', icon: 'diamond', of: (p) => p.fc && !p.downs ? 2.2 : 0, text: (p) => `${n(p.hits)} ${unit(p)}. All of them.` },
+  { id: 'oneShort', name: 'So Close It Hurts', icon: 'tear', of: (p) => p.misses + (p.overstrums || 0) === 1 && p.total >= 12 ? 1.7 : 0, text: (p) => `One mistake in ${n(p.total)} ${unit(p)}. You know which one.` },
+  { id: 'carried', name: 'Carried the Van', icon: 'van', of: (p, all) => { const k = p.share / fair(p, all); return all.length > 1 && k >= 1.2 ? .4 + (k - 1) * 1.6 : 0; }, text: (p, all) => `Brought ${pc(p.share * 100)} of the score. A fair share was ${pc(100 * fair(p, all))}` },
+  { id: 'ambulance', name: 'Ambulance', icon: 'ambulance', of: (p) => p.saves ? .8 + p.saves * .3 : 0, text: (p) => { const w = uniq(p.saved || []); return w.length ? `Dragged ${gang(w)} back on stage${p.saves > w.length ? ` ${times(p.saves)}` : ''}` : `Dragged somebody back on stage ${times(p.saves)}`; } },
+  { id: 'undead', name: 'Not Dead Yet', icon: 'zombie', of: (p) => p.downs && !p.down ? .75 + p.downs * .2 : 0, text: (p) => `Thrown out ${times(p.downs)}. Finished the show anyway` },
+  { id: 'edge', name: 'One Bottle Away', icon: 'bomb', of: (p) => !p.downs && !p.failed && p.rock?.low < .14 ? 1 - p.rock.low * 3 : 0, text: (p) => `The crowd was down to ${pc(p.rock.low * 100)} and you kept going` },
+  { id: 'metronome', name: 'Human Metronome', icon: 'metronome', of: (p) => p.timing?.count >= 60 && p.timing.sd < 26 ? (32 - p.timing.sd) / 18 : 0, text: (p) => `Timing wandered by ${Math.max(1, Math.round(p.timing.sd))} ms. Clocks have complained` },
+  { id: 'deadCentre', name: 'Dead Centre', icon: 'scalpel', of: (p) => !voice(p) && p.hits > 30 && p.perfects / p.hits > .5 ? p.perfects / p.hits * 1.15 : 0, text: (p) => `${n(p.perfects)} of ${n(p.hits)} ${unit(p)} dead on` },
+  { id: 'unstoppable', name: 'Would Not Stop', icon: 'flame', of: (p) => p.bestStreak >= (voice(p) ? 5 : 50) && !p.fc ? Math.min(1.15, .3 + p.bestStreak / Math.max(1, p.total) * 1.6) : 0, text: (p) => `${n(p.bestStreak)} ${unit(p)} in a row` },
+  { id: 'closer', name: 'Better Late', icon: 'clock', of: (p) => p.halves && !p.awaySeconds && p.halves[1] - p.halves[0] > 5 ? .4 + (p.halves[1] - p.halves[0]) / 26 : 0, text: (p) => `${pc(p.halves[0])} before half time, ${pc(p.halves[1])} after` },
+  { id: 'solo', name: 'Stole the Solo', icon: 'axe', of: (p) => { const s = solo(p); return s && s.percent >= 88 ? .5 + (s.percent - 88) / 22 : 0; }, text: (p) => `${pc(solo(p).percent)} of it. Nobody dared to join in` },
+  { id: 'poisoner', name: 'The Poisoner', icon: 'poison', of: (p) => p.fired ? .3 + p.fired * .16 : 0, text: (p) => `Opened Villainy for everybody ${times(p.fired)}` },
+  { id: 'supplier', name: 'The Supplier', icon: 'cuffs', of: (p) => p.phrasesTotal >= 4 && p.phrasesHit / p.phrasesTotal >= .7 ? .15 + p.phrasesHit / p.phrasesTotal * .6 : 0, text: (p) => `${p.phrasesHit} of ${p.phrasesTotal} Villainy phrases. Somebody had to fill the tank` },
+  { id: 'lungs', name: 'Iron Lungs', icon: 'mic', of: (p) => p.vocals?.longest.seconds >= 2.5 ? .3 + Math.min(.9, p.vocals.longest.seconds / 7) : 0, text: (p) => `Held ${p.vocals.longest.text ? `“${cut(p.vocals.longest.text, 18)}”` : 'one note'} for ${p.vocals.longest.seconds.toFixed(1)} seconds` },
+  { id: 'fork', name: 'Tuning Fork', icon: 'ear', of: (p) => p.vocals?.seconds >= 15 && p.percent >= 75 && p.vocals.offCents < 38 ? (52 - p.vocals.offCents) / 28 : 0, text: (p) => `${Math.max(1, Math.round(p.vocals.offCents))} cents off the note on average. A hundred would be one key` },
+  { id: 'tongue', name: 'Fast Talker', icon: 'bolt', of: (p) => p.vocals && p.spoken > .3 && p.vocals.words.total >= 30 && p.vocals.words.hit / p.vocals.words.total > .6 ? .4 + p.vocals.words.hit / p.vocals.words.total * .65 : 0, text: (p) => `${n(p.vocals.words.hit)} of ${n(p.vocals.words.total)} words landed on time` },
+  { id: 'line', name: 'Line of the Night', icon: 'record', of: (p) => p.vocals?.bestLine?.text && p.vocals.bestLine.pct >= .75 ? .56 + (p.vocals.bestLine.pct - .75) * .4 : 0, text: (p) => `“${cut(p.vocals.bestLine.text)}”, ${pc(Math.min(1, p.vocals.bestLine.pct / .93) * 100)} right` },
+  { id: 'choir', name: 'Plays Well with Others', icon: 'people', of: (p) => p.harmonies >= 2 ? .5 + p.harmonies * .06 : 0, text: (p) => `${p.harmonies} harmonies, on purpose` },
+  { id: 'primal', name: 'Primal', icon: 'sound', of: (p) => p.vocals?.shouts ? .6 + p.vocals.shouts * .15 : 0, text: (p) => `Opened Villainy by screaming at it, ${times(p.vocals.shouts)}` },
+  { id: 'nobodyAsked', name: 'Nobody Asked', icon: 'crowd', of: (p) => p.vocals?.freestyle.count >= 2 ? .35 + p.vocals.freestyle.count * .1 : 0, text: (p) => `Filled ${p.vocals.freestyle.count} gaps with whatever came to mind, for ${n(p.vocals.freestyle.points)} points` },
+  { id: 'wrist', name: 'Wrist of Doom', icon: 'strum', of: (p) => p.rolls?.seconds >= .8 && p.rolls.strums / p.rolls.seconds > 7 ? .25 + p.rolls.strums / p.rolls.seconds / 18 : 0, text: (p) => `${(p.rolls.strums / p.rolls.seconds).toFixed(1)} strums a second on the rolls` },
+  { id: 'grip', name: 'Never Lets Go', icon: 'rope', of: (p) => p.sustains?.total >= 10 && p.sustains.held / p.sustains.total > .8 ? p.sustains.held / p.sustains.total * .6 : 0, text: (p) => `${p.sustains.held} of ${p.sustains.total} long notes held to the end` },
+  { id: 'octopus', name: 'Octopus', icon: 'drum', of: (p) => p.part === 'drums' && p.hits > 150 ? .35 + Math.min(.45, p.hits / 2400) : 0, text: (p) => `${n(p.hits)} hits with two arms and a foot` },
+  { id: 'subwoofer', name: 'Nobody Thanks the Bass', icon: 'guitar', of: (p) => p.part === 'bass' && p.percent >= 60 ? .3 + p.percent / 400 : 0, text: (p) => `Held up the floor with ${n(p.hits)} notes. Thank you` },
+  { id: 'overtime', name: 'Overtime', icon: 'cash', of: (p, all) => { const o = all.filter(x => !voice(x)); return !voice(p) && o.length > 1 && o.every(x => x === p || x.hits * 1.25 < p.hits) ? .62 : 0; }, text: (p) => `${n(p.hits)} ${unit(p)}. Nobody else was paid for that many` },
+  { id: 'goblin', name: 'Loot Goblin', icon: 'bag', of: (p) => p.lootBanked > 2 ? .25 + p.lootBanked * .08 : 0, text: (p) => `${p.lootBanked} powers stolen, ${p.powersFired} of them used` },
+  { id: 'gambler', name: 'High Roller', icon: 'crown', of: (p) => p.gambles?.won ? .85 : 0, text: (p) => `Bet everything ${times(p.gambles.won + p.gambles.lost)}. ${p.gambles.lost ? `Won ${times(p.gambles.won)}` : 'Won'}` },
+  { id: 'brave', name: 'Picked the Hard One', icon: 'skull', of: (p, all) => { const d = D.indexOf(p.difficulty), o = all.filter(x => x !== p).map(x => D.indexOf(x.difficulty)); return o.length && o.every(x => x < d) ? .42 + Math.min(.3, (d - Math.min(...o)) * .1) : 0; }, text: (p, all) => `${cap(p.difficulty)}, while the ${all.length === 2 ? 'other one' : 'others'} did not` },
+  { id: 'fashionable', name: 'Fashionably Late', icon: 'door', of: (p) => p.joinedAt > 10 && p.hits ? .7 : 0, text: (p) => `Walked in at ${mmss(p.joinedAt)} and still got ${n(p.hits)} ${unit(p)}` },
+  { id: 'tourist', name: 'Popped Out for a Moment', icon: 'coat', of: (p) => p.awaySeconds > 5 ? .5 : 0, text: (p) => `Missed ${mmss(p.awaySeconds)} of the show. It went on without you` },
+  { id: 'windmill', name: 'Windmill', icon: 'ghost', of: (p) => (p.noodles || 0) >= 10 ? .4 + Math.min(.3, p.noodles / 100) : 0, text: (p) => `Played ${n(p.noodles)} times where there was nothing to play. With feeling` },
+  { id: 'moment', name: 'Their Moment', icon: 'star', of: (p) => { const x = p.sections?.[p.best]; return x && !p.fc && x.percent >= 45 && x.percent - p.percent > 4 ? .34 + (x.percent - p.percent) / 90 : 0; }, text: (p) => `${section(p, p.best)}: ${pc(p.sections[p.best].percent)}. Frame it` },
+  { id: 'furniture', name: 'The Furniture', icon: 'anchor', of: (p) => p.halves && !p.downs && !p.awaySeconds && p.percent > 65 && p.total > 10 && Math.abs(p.halves[1] - p.halves[0]) < 3 ? .4 : 0, text: (p) => `${pc(p.halves[0])} at the start, ${pc(p.halves[1])} at the end. Still there tomorrow` },
+];
+const LAST = { id: 'there', name: 'Was There', icon: 'person', text: (p) => p.hits ? `${p.hits === 1 ? `One ${unit(p).slice(0, -1)}` : `${n(p.hits)} ${unit(p)}`}. Every one of them counted` : 'Held it very well. Looked the part' };
+const show = (a, p, all) => ({ id: a.id, name: a.name, icon: a.icon, text: a.text(p, all) }), safe = (v) => v > 0 && v < 99 ? v : 0;
+/** One {id, name, icon, text} per player, in order. */
+export function bandAwards(players) {
+  const N = players.length, worth = players.map(p => AWARDS.map(a => { const v = safe(a.of(p, players)); if (!v || N < 2) return v; let rest = 0; for (const x of players) if (x !== p) rest = Math.max(rest, safe(a.of(x, players))); return Math.max(.05, v + (v - rest) * .7); }));
+  const list = worth.map(w => w.map((v, k) => [v, k]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, N + 3)), used = new Set(), pick = Array(N).fill(-1); let best = -1, top = [...pick];
+  const walk = (i, s) => { if (i === N) { if (s > best + 1e-9) { best = s; top = [...pick]; } return; } for (const [v, k] of list[i]) if (!used.has(k)) { used.add(k); pick[i] = k; walk(i + 1, s + 1 + v); used.delete(k); } pick[i] = -1; walk(i + 1, s); }; walk(0, 0);
+  return top.map((k, i) => show(k < 0 ? LAST : AWARDS[k], players[i], players));
+}

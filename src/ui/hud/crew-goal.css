@@ -1,0 +1,12 @@
+/* What a crew was asked for, during the song: one number and one line of words. Every name here starts with cg-. */
+.cg-box { position: absolute; contain: size layout style; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: .35em; padding: .3em .8em .4em; font-size: calc(1rem * var(--cg, 1)); font-weight: 800; color: var(--bone); background: rgba(11, 10, 12, .86); box-shadow: inset 0 -.28em 0 #cf1f0d; pointer-events: none; transition: opacity .15s; }
+.cg-one .cg-say { display: none; } .cg-box[hidden] { display: none; } .cg-box.cg-dim { opacity: .16; }
+.cg-row { display: flex; align-items: center; gap: .9em; height: 2.7em; } .cg-num { font-size: 2.9em; line-height: 1; flex: none; min-width: 2.15em; } .cg-num.cg-low { color: #ff8068; } .cg-num.cg-high { color: var(--brass2); }
+.cg-bar { position: relative; flex: 1; height: 1.15em; background: #3a3330; } .cg-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--bone2); transform-origin: 0 50%; transform: scaleX(.5); transition: transform .2s linear; } .cg-low + .cg-bar i { background: #cf1f0d; } .cg-high + .cg-bar i { background: var(--brass2); }
+.cg-bar u { position: absolute; left: 50%; width: .34em; margin-left: -.17em; top: -.45em; bottom: -.45em; background: var(--bone); box-shadow: 0 0 0 .16em #0b0a0c; }
+.cg-say { font-size: 1.95em; line-height: 1.1; } .cg-say b { padding: 0 .35em; background: var(--pc); color: var(--pt); }
+.cg-box.cg-cheer { animation: cg-hop .34s var(--slap); } @keyframes cg-hop { 0% { transform: rotate(0); } 35% { transform: rotate(-2.2deg) scale(1.06); } 100% { transform: rotate(0); } }
+/* The same on the page afterwards. */
+.cgr-sum { display: flex; align-items: center; gap: 1.6rem; } .cgr-sum > b { font-size: 5rem; line-height: 1; flex: none; } .cgr-sum .grow { min-width: 0; } .cgr-sum .dim { font-size: 1.6rem; } .cgr-each { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: .4rem; } .cgr-who { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.6rem; white-space: nowrap; } .cgr-who i { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; background: var(--pc); color: var(--pt); font-size: 1.5rem; }
+.cgr-lines { flex: 1; min-height: 0; overflow: hidden; margin-top: .8rem; font-size: 1.6rem; line-height: 1.25; } .bn-mid .rs-cover { margin-top: .4rem; }
+@media (max-aspect-ratio: 19/10) { .cgr-sum { gap: 1rem; } .cgr-sum > b { font-size: 3.6rem; } .cgr-sum .dim { display: none; } .cgr-lines, .cgr-who { font-size: 1.45rem; } }

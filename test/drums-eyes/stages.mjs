@@ -1,0 +1,5 @@
+// Where does the time of one picture go? node test/drums-eyes/stages.mjs <film.mp4> [seconds]      medians in ms, one thread
+import { decode } from '../../tools/drums/track.mjs'; import { Tracker } from '../../src/drums/eyes/tracker.js'; import { loadNets } from '../../src/drums/eyes/net/load.mjs';
+const [film, sec = '2'] = process.argv.slice(2), t = await Tracker.create(loadNets()), T = {}, wrap = (o, k, n = k) => { const f = o[k]; T[n] = []; o[k] = function (...a) { const s = performance.now(), r = f.apply(this, a); T[n].push(performance.now() - s); return r; }; };
+for (const k of ['load', 'slide', 'whole', 'look', 'take', 'report', 'push']) wrap(t, k); wrap(t.mover, 'see', 'slide: see'); wrap(t.body, 'run', 'body run'); wrap(t.limb, 'run', 'limb run');
+let n = 0; await decode(film, { seconds: +sec }, (im, i, at) => { n++; t.push(im, at); }); for (const [k, v] of Object.entries(T)) { v.sort((a, b) => a - b); console.log(k.padEnd(12), (v[v.length >> 1] ?? 0).toFixed(2), 'x', (v.length / n).toFixed(1)); }

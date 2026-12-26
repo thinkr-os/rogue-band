@@ -1,0 +1,14 @@
+// Which part of the lane costs how much on the GPU: every layer is switched off in turn, interleaved, so that whatever else the card does hits all of them alike.
+// Twelve pictures per measurement keep the card awake (alone, one picture is timed at idle clocks and comes out several times too slow); the lower quartile leaves out the runs somebody else interrupted.
+// live = the same with the lane moving, so with everything it uploads.
+//   node test/vocal-lane-gpu.mjs [query] [--size=3440x1440]
+import { launch, fileUrl } from '../tools/shot.mjs';
+const [query = 'song=show&singers=3&boards=0&t=9'] = process.argv.slice(2).filter(a => !a.startsWith('--')), size = (process.argv.find(a => a.startsWith('--size='))?.slice(7) || '3440x1440').split('x').map(Number);
+const { browser, page, logs } = await launch({ size, args: ['--use-fake-device-for-media-stream'] }); page.setDefaultTimeout(0); let left = 90, last = Date.now(), slept = 0; // only waking seconds count: test jobs sleep while the player is in a song
+const kill = setInterval(() => { const n = Date.now(), d = (n - last) / 1000; last = n; left -= Math.min(2, d); if (d > 3) slept += d; if (left < 0) { console.log('TIMEOUT', logs.slice(-9).join('\n')); browser.close().finally(() => process.exit(2)); } }, 1000);
+await page.goto(fileUrl((process.env.PAGE || 'test/out/vocal-lane.html') + '?run&' + query)); await page.waitForFunction('window.T && (T.ready || T.errs.length)', null, { timeout: 0 }); await page.waitForTimeout(1500);
+const out = await page.evaluate(`(async () => {
+  T.hold = true; const P = T.lane.P, names = Object.keys(P), cases = ['all', 'none', 'live', 'liveNone', ...names], live = (k) => k.startsWith('live'), got = Object.fromEntries(cases.map(k => [k, []])), timer = T.newTimer();
+  for (let r = 0; r < 26; r++) for (const k of cases) { for (const p of names) P[p].mesh.visible = k !== 'none' && k !== 'liveNone' && k !== p; timer.begin(); for (let q = 0; q < 12; q++) { if (live(k)) T.lane.update(T.show, T.t + q / 175); T.drawOverlay(); } const v = await timer.end(); if (v && r > 3) got[k].push(v.delta / 12); }
+  const med = (a) => { a.sort((x, y) => x - y); return a.length ? a[a.length >> 2] : null; }, m = {}; for (const k in got) m[k] = med(got[k]); const o = { total: m.all - m.none, live: m.live - m.liveNone, empty: m.none }; for (const k of names) o[k] = m.all - m[k]; for (const k in o) o[k] = +o[k].toFixed(3); o.quads = Object.fromEntries(Object.entries(P).map(([k, p]) => [k, p.n])); o.n = got.all.length; o.errs = T.errs; return o; })()`);
+console.log(query, size.join('x'), JSON.stringify(out)); if (slept) console.log(`(asleep for ${slept.toFixed(0)} s in the middle)`); const u = [...new Set(logs)].filter(l => !/DevTools|powerPreference/.test(l)); if (u.length) console.log(u.slice(0, 5).join('\n').slice(0, 1500)); clearInterval(kill); await browser.close();

@@ -1,0 +1,9 @@
+// Pictures of clothes on the bench, several in one browser.
+//   node test/wardrobe.shots.mjs <folder under test/out/wardrobe> [--size=2400x1100] [--nobuild] name="f=vane;vane/dye:moss&yaw=20" [name2="..."]        parameters: test/wardrobe.sheet.js
+//   --stage: the real engine and a real place instead (test/characters.stage.js), e.g. wide="villain=vane&wear=vane/dye:moss;boiler/dye:royal&t=33&crowd=0"
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import { launch, fileUrl } from '../tools/shot.mjs';
+const A = process.argv.slice(2), o = Object.fromEntries(A.filter(a => a.startsWith('--')).map(a => { const [k, v] = a.slice(2).split('='); return [k, v ?? true]; })), [dir = 'x', ...jobs] = A.filter(a => !a.startsWith('--')), out = `test/out/wardrobe/${dir}`, entry = o.stage ? 'characters.stage' : 'wardrobe.sheet', page0 = `test/out/${entry}.html`, size = (o.size || (o.stage ? '3440x1440' : '2400x1100')).split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+if (!o.nobuild || !fs.existsSync(page0)) execFileSync(process.execPath, ['tools/build.mjs', `--entry=test/${entry}.js`, `--out=${page0}`, '--dev'], { stdio: ['ignore', 'ignore', 'inherit'] });
+const { browser, page, logs } = await launch({ size });
+try { for (const j of jobs) { const i = j.indexOf('='), name = j.slice(0, i), q = j.slice(i + 1); await page.goto(fileUrl(`${page0}?${o.stage ? '' : 'gi=none&'}${q}`)); await page.waitForFunction('window.H&&(H.ready||H.errs.length)', null, { timeout: 60000 }); await page.waitForTimeout(500); const r = await page.evaluate(() => JSON.stringify({ errs: H.errs, info: H.info })); await page.screenshot({ path: `${out}/${name}.png` }); console.log(`${out}/${name}.png`, r); } }
+catch (e) { console.log('ERR', e.message, [...new Set(logs)].slice(0, 20).join('\n')); process.exitCode = 1; } finally { await browser.close(); }

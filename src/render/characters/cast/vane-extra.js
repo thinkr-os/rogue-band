@@ -1,0 +1,28 @@
+// Doctor Vane's own extras besides the vials: the black bag.
+import { V, disp, fbm, ss, mix, clamp, plate, roundRect, buckle, dome, tubeMesh, merge, moved, M, tint, lin, folds } from './common.js';
+import { place } from '../build/sdf.js';
+import { PI2, steps, wall, linen } from './vane-parts.js';
+/** Hangs from a belt behind the left hip, on two bones of its own so it knocks against him. */
+export function bag({ S, J }) {
+  const y0 = J.hips[1] + .06, a = 112 / 57.2958, w0 = wall(S, y0), low = Math.max(...[.98, 1.04, 1.10].map(y => Math.max(...[-.25, 0, .25].map(d => wall(S, y, .035).at(a + d) * Math.cos(d))))), r0 = w0.at(a), O = [Math.sin(a), 0, Math.cos(a)], T = [Math.cos(a), 0, -Math.sin(a)], deep = .068, R = Math.max(low, r0) + deep + .006, C = V.add(V.mul(O, R), [0, 1.015, 0]);
+  const hide = tint(M.brownLeather, { hex: '#41200d', r: .42, coat: .3, scale: 9, wear: lin('#b0784a'), wearAmt: .75, dirt: .8 }), dark = tint(hide, { hex: '#1d0f08' }), at = (x, y, z) => V.add(C, V.add(V.mul(T, x), V.add([0, y, 0], V.mul(O, z)))), Q = [T[0], 0, O[0], 0, 1, 0, T[2], 0, O[2]];
+  const top = V.add(V.mul(O, r0 + .01), [0, y0, 0]), ch = S.chain('bag', 'hips', [top, at(0, .06, 0), at(0, -.09, 0)], { stiff: .10, damp: .90, rad: deep * .8, legs: true }), W = (x, y, z, o) => { o.fill(0); const t = ss(1.10, 1.04, y); o[0] = ch.bone; o[1] = 1 - t; o[2] = ch.bone + 1; o[3] = t; }, all = { w: (x, y, z, o) => { o.fill(0); o[0] = ch.bone + 1; o[1] = 1; } };
+  belt2(S, w0, y0, hide);
+  // the body: wide at the bottom, sagging, pinched into a brass frame at the top
+  let f = (x, y, z) => { const v = clamp((y + .095) / .175), d = mix(deep, .020, ss(.25, 1, v)), wd = mix(.142, .128, v) - .008 * Math.sin(v * 3.1), qx = Math.abs(x) - wd + .03, qy = Math.abs(y + .008) - .088 + .03, qz = Math.abs(z) - d + .018, ux = Math.max(qx, 0), uy = Math.max(qy, 0), uz = Math.max(qz, 0); return (Math.hypot(ux, uy, uz) + Math.min(Math.max(qx, qy, qz), 0) - .02) * .8; }; f.b = [0, 0, 0, .2];
+  f = disp(f, folds([{ c: [0, .03, .04], r: .14, amp: .010, d: [.1, 1, .3], f: 26, s: 3 }, { c: [.09, -.05, .04], r: .09, amp: .007, d: [1, .5, 0], f: 24, s: 5 }, { c: [-.10, -.02, .03], r: .09, amp: .008, d: [.6, 1, 0], f: 28, s: 8 }], .003), .012); const F = place(f, C, Q);
+  S.part(F, hide, { name: 'bag', h: .0148, ...all, paint: (p, n, c, s) => { const g = fbm(p[0] * 14, p[1] * 14, p[2] * 14, 3), k = ss(.0, .4, g); for (let i = 0; i < 3; i++) s.c[i] *= clamp(1 + 1.1 * g, .45, 1.6); s.r = steps(clamp(s.r + .35 * g, .3, .85)); } });
+  const P = (m, x, y, z, mt, o = {}) => S.place(m, at(x, y, z), o.n || O, mt, { ...all, ...o });
+  for (const s of [1, -1]) S.mesh(tubeMesh([[-.128, .066], [-.122, .086], [-.05, .092], [.05, .092], [.122, .086], [.128, .066]].map(([x, y]) => at(x, y, .010 * s)), .0062, 6, { section: [1, 1] }), M.brass, all);
+  P(merge(plate(roundRect(.040, .030, .006), .008, .0015), moved(dome(.0085, .007, 12, 4), [0, .002, .008])), 0, .080, .016, M.brass); for (const x of [-.082, .082]) P(plate(roundRect(.016, .024, .004), .006, .001), x, .078, .016, M.brass);
+  for (const s of [1, -1]) S.mesh(tubeMesh([[-.050, .082], [-.050, .112], [-.030, .134], [.030, .134], [.050, .112], [.050, .082]].map(([x, y]) => at(x, y, .012 * s)), .0062, 7), dark, all);
+  // two straps down the front with buckles, corner caps
+  for (const x of [-.066, .066]) { S.strap(F, [[x, .062, .2], [x, .02, .2], [x, -.05, .2], [x, -.090, .2]].map(p => at(...p)), .021, .0045, dark, { ...all, sub: 3 }); S.stamp(F, at(x, .008, .2), buckle(.026, .030, .0030), M.brass, { ...all, lift: .005, up: [0, 1, 0] }); }
+  for (const x of [-.125, .125]) for (const y of [-.080]) S.stamp(F, at(x, y, .12), merge(plate(roundRect(.040, .036, .010), .0045, .0012), moved(dome(.004, .003, 8, 3), [0, 0, .0045])), tint(M.brass, { hex: '#8a6428' }), { ...all, lift: -.001 });
+  // hung on the belt
+  for (const x of [-.090, .090]) { const q = V.add(V.mul(T, x * .8), V.add(V.mul(O, w0.at(a + x * .8 / r0) * Math.cos(x * .8 / r0) + .012), [0, y0 + .018, 0])); S.mesh(tubeMesh([q, V.lerp(q, at(x, .085, .0), .5), at(x, .085, 0), at(x, .060, .0)], .0085, 6, { section: [1, .4], normals: [O, O, O, O] }), dark, { w: W }); }
+  // it did not quite close: a saw, and the end of a bandage somebody still needed
+  P(merge(plate([[-.019, 0], [.019, 0], [.019, .055], [-.007, .070]], .0022, .0004), ...[...Array(7)].map((_, i) => plate([[.0185, .004 + i * .0075], [.0245, .0065 + i * .0075], [.0185, .0105 + i * .0075]], .0020, .0002))), -.088, .076, -.004, tint(M.steel, { r: .34, dirt: 1 }), { roll: -13, paint: (p, n, c, s) => { const k = ss(-.02, .22, fbm(p[0] * 40, p[1] * 40, p[2] * 40, 2) + .1); s.c[0] = mix(s.c[0], .055, k * .8); s.c[1] = mix(s.c[1], .010, k * .8); s.c[2] = mix(s.c[2], .008, k * .8); s.m *= 1 - k * .7; } });
+  const cloth = tint(M.cloth, { role: 0, hex: '#a79c86', scale: 14, sheen: .1 }); S.sheet((u, v) => { const x = .098 + (u - .5) * .030 + .012 * Math.sin(v * 5), b = v < .22 ? [x, .078 + .016 * Math.sin(v / .22 * Math.PI * .9), mix(-.004, .030, v / .22)] : [x + .010 * v, mix(.082, -.150, (v - .22) / .78), mix(.030, deep + .020, ss(.22, .55, v)) + .004 * Math.sin(v * 16)]; return at(...b); }, 4, 18, cloth, { thick: .0035, ...{ w: (u, v, o) => all.w(0, 0, 0, o) }, paint: linen(1.1, p => ss(1.02, .90, p[1])) });
+}
+function belt2(S, f, y, mt) { const n = 20, L = [...Array(n)].map((_, i) => { const a = i / n * PI2, r = f.at(a) + .004; return [Math.sin(a) * r, y + .016 * Math.cos(a + .4) - .012, Math.cos(a) * r - .004]; }); S.strap(f, L, .030, .006, mt, { closed: true, sub: 2, lift: .004 }); S.stamp(f, [.05, y + .0, .3], buckle(.034, .042, .0040), M.brass, { lift: .008 }); }

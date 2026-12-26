@@ -1,0 +1,22 @@
+/** Awards on the results screen. `test(r, s)` sees the finished Results and the session. Order = prestige, best first. */
+export const MEDALS = [
+  { id: 'untouchable', name: 'Untouchable', tier: 'gold', blurb: 'Every note, no stray strums, no help from the dark arts.', test: (r) => r.fc && !r.autos },
+  { id: 'executioner', name: 'Executioner', tier: 'gold', blurb: '90% of your hits were Perfect.', test: (r) => r.percent >= 90 && r.perfects >= r.hits * .9 },
+  { id: 'clutch', name: 'Clutch Villain', tier: 'gold', blurb: 'One mistake from being thrown out, and still standing at the end.', test: (r) => r.rock.low <= .1 && r.rock.end >= .3 },
+  { id: 'signedInBlood', name: 'Signed in Blood', tier: 'gold', blurb: 'Finished with contracts worth 2x or more.', test: (r) => r.modMult >= 2 },
+  { id: 'nearlyThere', name: 'So Close It Hurts', tier: 'silver', blurb: 'One single mistake in the whole song.', test: (r) => r.misses + r.overstrums === 1 },
+  { id: 'deadEye', name: 'Dead Eye', tier: 'silver', blurb: '70% Perfects or better.', test: (r) => r.percent >= 80 && r.perfects >= r.hits * .7 && r.perfects < r.hits * .9 },
+  { id: 'metronome', name: 'Human Metronome', tier: 'silver', blurb: 'Your timing wandered by less than 12 ms.', test: (r) => r.timing.count >= 60 && r.timing.sd < 12 },
+  { id: 'dropLord', name: 'Drop Lord', tier: 'silver', blurb: 'Not one note missed in a fever.', test: (r) => r.fever.notes >= 12 && r.fever.hits === r.fever.notes },
+  { id: 'soloArtist', name: 'Solo Artist', tier: 'silver', blurb: 'A solo without a single miss.', test: (r) => r.sections.some(s => s.kind === 'solo' && s.total >= 15 && s.hits === s.total) },
+  { id: 'comeback', name: 'Back from the Dead', tier: 'silver', blurb: 'The second half was much better than the first.', test: (r) => r.halves[1] >= 90 && r.halves[1] - r.halves[0] >= 12 },
+  { id: 'fullVenom', name: 'Full Venom', tier: 'silver', blurb: 'Every Villainy phrase taken.', test: (r) => r.villainy.total >= 3 && r.villainy.ok === r.villainy.total },
+  { id: 'pureIntent', name: 'Clean Getaway', tier: 'silver', blurb: 'Five stars without touching a power.', test: (r) => r.stars >= 5 && !r.powersUsed.length },
+  { id: 'highRoller', name: 'High Roller', tier: 'silver', blurb: 'Bet everything and won.', test: (r, s) => s.gambles.won > 0 },
+  { id: 'arsonist', name: 'Loot Goblin', tier: 'bronze', blurb: 'Picked up four powers or more.', test: (r) => r.powersLooted >= 4 },
+  { id: 'blender', name: 'Wrist of Doom', tier: 'bronze', blurb: 'Averaged more than nine strums a second on the rolls.', test: (r) => r.rolls.seconds >= .8 && r.rolls.strums / r.rolls.seconds > 9 },
+  { id: 'hoarder', name: 'Taking It to the Grave', tier: 'bronze', blurb: 'Finished with every power pocket full.', test: (r) => r.powersLeft >= 3 },
+  { id: 'longStreak', name: 'Unbroken', tier: 'bronze', blurb: '200 notes in a row.', test: (r) => r.bestStreak >= 200 && !r.fc },
+  { id: 'windmill', name: 'Windmill', tier: 'bronze', blurb: 'Strummed at nothing at all, with feeling, ten times.', test: (r) => r.noodles >= 10 },
+  { id: 'survivor', name: 'Hated and Paid', tier: 'bronze', blurb: 'The crowd despised it. You finished anyway.', test: (r) => !r.failed && r.percent < 65 && r.total >= 40 },
+];

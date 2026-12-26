@@ -1,0 +1,17 @@
+// Page of test/drums-strike.browser.mjs: the real createDrums (camera, tracker, strike model) in front of a film. node tools/build.mjs --entry=test/drums-strike.js --out=test/out/drums-strike.html --dev
+import { createDrums } from '../src/drums/index.js';
+import { Emitter } from '../src/core/events.js';
+import { settings } from '../src/core/settings.js';
+import { readStrip, filmClock } from '../tools/drums/sim/strip.js';
+document.body.innerHTML = '<style>body{margin:0;background:#111}video{width:640px;height:360px;transform:scaleX(-1)}</style><video muted autoplay playsinline></video>'; const v = document.querySelector('video'), input = new Emitter(), drums = createDrums({ input, settings }), log = { hits: [], signs: [], errors: [], frames: 0, ok: 0, late: [], states: [], own: [], lost: 0 }, seen = []; let turn = 0, lastK = -1; let clock = null, film = null;
+input.on('input', e => (e.type === 'hit' ? log.hits : log.signs).push({ time: e.time, at: performance.now(), shown: seen.length ? drums.now : 0, lane: e.lane, limb: e.limb, velocity: e.velocity, conf: e.conf, player: e.player, source: e.source, where: e.where && [...e.where] }));
+drums.on('frame', f => { log.frames++; if (f.ok) log.ok++; log.late.push(performance.now() - f.t); }); drums.on('state', s => log.states.push(s.id)); drums.eyes.on('error', e => log.errors.push(e.message));
+{ const f = drums.strike.push.bind(drums.strike); drums.strike.push = (x) => {
+    // Chrome's fake camera falls behind on a busy PC. The number printed in every picture says which moment of the film it shows, and that is the time the model is given
+    let b = -1, d = 25; for (let i = seen.length - 1; i >= 0 && i > seen.length - 40; i--) { const e = Math.abs(seen[i][0] - x.t); if (e < d) { d = e; b = i; } } if (b < 0) { log.lost++; return []; } const y = { ...x, t: seen[b][1] }, a = performance.now(); drums.now = y.t; const r = f(y); log.own.push(performance.now() - a); return r; }; }
+const next = (now, m) => { const k = readStrip(v, v.videoWidth, v.videoHeight), at = m.captureTime ?? now; clock?.see(at, k); if (k >= 0) { if (k < lastK) turn++; lastK = k; seen.push([at, ((turn * film.frames + k + .5) / film.fps) * 1000]); } v.requestVideoFrameCallback(next); };
+window.go = async (info, sec, want) => {
+  film = info; clock = filmClock(info); v.requestVideoFrameCallback(next); const before = drums.eyes.active || !!drums.eyes.preview; const ok = await drums.eyes.open(); v.srcObject = drums.eyes.preview; await v.play(); drums.start({ player: 0 }); const end = performance.now() + sec * 1000; while (performance.now() < end && (seen.at(-1)?.[1] ?? 0) - (seen[0]?.[1] ?? 0) < want * 1000) await new Promise(r => setTimeout(r, 100)); const track = drums.eyes.preview?.getVideoTracks()[0], kick = drums.kickMode, stats = { ...drums.eyes.stats };
+  const truth = [], T0 = seen[0]?.[1] ?? 0, T1 = seen.at(-1)?.[1] ?? 0; for (let round = 0; round <= turn; round++) for (const h of info.hits) { const t = (h.tb + round * info.frames / info.fps) * 1000; if (t > T0 + 400 && t < T1 - 250) truth.push({ time: t, lane: h.lane, limb: h.limb, care: h.care !== false, vel: h.vel }); } drums.stop(); await new Promise(r => setTimeout(r, 200)); const n = log.frames; await new Promise(r => setTimeout(r, 300)); return { ok, before, truth, log, kick, stats, film: clock.state(), seconds: (T1 - T0) / 1000, released: track?.readyState === 'ended' && !drums.eyes.preview, after: log.frames - n, places: [...drums.strike.pads] };
+};
+window.page = true;

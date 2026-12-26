@@ -1,0 +1,96 @@
+// node --test test/drums-strike.test.mjs      The strike model's runtime against the Python net it was trained with, and what the game relies on. All drummers here are simulated.
+// Fixtures: test/drums-strike.golden.json (tools/drums/train/export.py), test/drums-strike.sound.json.gz (tools/drums/train/fixture.py)
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import zlib from 'node:zlib'; import v8 from 'node:v8'; import vm from 'node:vm'; import { registerHooks } from 'node:module';
+import { createStrike, fitSoundcheck, homes } from '../src/drums/strike/index.js'; import { Body, SHOULDER } from '../src/drums/strike/features.js'; import { Gestures } from '../src/drums/strike/gestures.js'; import { Emitter } from '../src/core/events.js'; import { J } from '../src/drums/joints.js'; import { DRUM_LANES, KICK } from '../src/drums/lanes.js'; import { TUNE } from '../src/drums/strike/weights.js'; import { chartOf, d, session } from './drums-game-lib.mjs'; import { graceFor } from '../src/game/index.js';
+registerHooks({ resolve: (n, c, next) => /\?work(er|let)$/.test(n) ? { url: 'data:text/javascript,export default () => ({ postMessage() {}, terminate() {} })', shortCircuit: true } : next(n, c) }); const { createDrums } = await import('../src/drums/index.js');      // workers only exist in the page
+const here = (f) => new URL(f, import.meta.url), f32 = (s) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+const GOLD = JSON.parse(fs.readFileSync(here('drums-strike.golden.json'))).map(g => { const kp = f32(g.kp), mv = f32(g.move); return { ...g, frames: g.t.map((t, i) => ({ t: t * 1000, dt: 33, w: g.aspect * 720, h: 720, ok: true, kp: kp.subarray(i * 51, i * 51 + 51), move: mv.subarray(i * 3, i * 3 + 3) })) }; });
+const SOUND = JSON.parse(zlib.gunzipSync(fs.readFileSync(here('drums-strike.sound.json.gz')))).map(s => { const b = Buffer.from(s.kp, 'base64'), q = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return { ...s, frames: s.t.map((t, i) => ({ t, dt: 33, w: s.aspect * 720, h: 720, ok: true, kp: Float32Array.from(q.subarray(i * 51, i * 51 + 51), v => v / 12000) })) }; });
+/** The places the golden numbers were made with: a real kit's, not the wider one that is drawn now. */
+const trained = (lefty) => Float64Array.from(DRUM_LANES.slice(0, 5).flatMap(l => [l.home[0] * SHOULDER * (lefty ? -1 : 1), l.home[1] * SHOULDER]));
+const run = (s, frames) => frames.flatMap(f => [...s.push(f)]), hitsOf = (l) => l.filter(h => h.type === 'hit'), make = (g, o = {}) => { const s = createStrike({ lefty: g.lefty, fit: g.places ? { version: 2, places: g.places, lefty: g.lefty } : null, ...o }); if (!g.places) s.pads = trained(g.lefty); s.setKick('foot'); return s; }, plain = (l) => l.map(h => [h.time, h.lane, h.limb, h.velocity]);
+
+test('features and net give what Python and PyTorch give', () => {
+  for (const g of GOLD) {
+    const b = new Body(), pads = g.places || trained(g.lefty), x = new Float32Array(45), y = new Float32Array(42); g.frames.slice(0, 21).forEach(f => b.push(f));
+    for (const [q, n] of [[0, 'L'], [1, 'R']]) { b.hand(q, x, pads, !!g.places); g.limbs[n].first.forEach((v, i) => assert.ok(Math.abs(v - x[i]) < 2e-3, `${n} input ${i}: ${x[i]} for ${v}`)); } b.foot(g.lefty ? 0 : 1, y, false); g.limbs.kick.first.forEach((v, i) => assert.ok(Math.abs(v - y[i]) < 2e-3, `foot input ${i}: ${y[i]} for ${v}`));
+    const s = make(g), out = hitsOf(run(s, g.frames)); for (const [n, l] of [['L', s.hands[0]], ['R', s.hands[1]], ['kick', s.feet[g.lefty ? 0 : 1]]]) {
+      g.limbs[n].last.forEach((v, i) => assert.ok(Math.abs(v - l.net.y[i]) < .02 + Math.abs(v) * .005, `${n} output ${i}: ${l.net.y[i]} for ${v}`)); const got = out.filter(h => h.limb === n), want = g.limbs[n].hits; assert.equal(got.length, want.length, `${n}: hits`);
+      got.forEach((h, i) => { assert.ok(Math.abs(h.time - want[i][1] * 1000) < .5, `${n} hit ${i}: ${h.time} for ${want[i][1] * 1000}`); assert.equal(h.lane, want[i][2]); });
+    }
+  }
+});
+test('without SIMD the same comes out', () => { const g = GOLD[1], a = make(g), b = make(g, { plain: true }), x = hitsOf(run(a, g.frames)), y = hitsOf(run(b, g.frames)); assert.ok(a.simd && !b.simd); assert.equal(x.length, y.length); x.forEach((h, i) => { assert.ok(Math.abs(h.time - y[i].time) < .1); assert.equal(h.lane, y[i].lane); }); });
+test('causal: later pictures change nothing about earlier hits', () => { const g = GOLD[0], all = plain(run(make(g), g.frames)); for (const n of [40, 77, 110]) { const part = plain(run(make(g), g.frames.slice(0, n))); assert.deepEqual(part, all.slice(0, part.length)); } });
+test('reset() forgets everything', () => { const g = GOLD[1], s = make(g), a = plain(run(s, g.frames)); s.reset(); assert.deepEqual(plain(run(s, g.frames)), a); assert.ok(a.length > 5); });
+test('a hit says what the judge needs', () => {
+  for (const g of GOLD) for (const h of hitsOf(run(make(g), g.frames))) { assert.equal(h.source, 'camera'); assert.ok(h.conf >= TUNE.hand.on - 1e-9 && h.conf <= 1); assert.ok(h.velocity > 0 && h.velocity <= 1); assert.ok(Number.isFinite(h.time)); if (h.lane === KICK) { assert.equal(h.limb, 'kick'); assert.equal(h.where, undefined); } else { assert.equal(h.where.length, 5); assert.ok(Math.abs(h.where.reduce((a, b) => a + b) - 1) < 1e-5); assert.equal(h.where.indexOf(Math.max(...h.where)), h.lane); assert.ok(h.at.every(Number.isFinite)); } }
+});
+test('no arrays or objects and well under a millisecond a picture', () => {
+  v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc'), g = GOLD[0], s = make(g), still = g.frames.slice(0, 1).map(f => f.kp)[0]; const f = { ...g.frames[0], kp: still }; for (let i = 0; i < 4000; i++) { f.t += 33; s.push(f); }
+  gc(); const a = process.memoryUsage().heapUsed, t0 = performance.now(), n = 20000; for (let i = 0; i < n; i++) { f.t += 33; s.push(f); } const us = (performance.now() - t0) / n * 1000, b = process.memoryUsage().heapUsed; console.log(`   ${us.toFixed(0)} us a picture, ${((b - a) / n).toFixed(1)} bytes a picture`); assert.ok((b - a) / n < 600, 'more than short-lived numbers: ' + (b - a) / n + ' bytes a picture'); assert.ok(us < 1000);
+});
+test('kick modes', () => {
+  const g = GOLD[2], kicks = (mode, frames = g.frames) => { const s = make(g); s.setKick(mode); return [hitsOf(run(s, frames)).filter(h => h.lane === KICK).length, s.kick]; }; const [foot, m] = kicks('foot'); assert.equal(m, 'foot'); assert.ok(foot > 2); assert.deepEqual(kicks('key'), [0, 'key']); assert.equal(kicks('knee')[1], 'knee');
+  const cut = (y, js) => g.frames.map(f => { const kp = f.kp.slice(); for (const j of js) { kp[j * 3 + 1] = y; kp[j * 3 + 2] = .2; } return { ...f, kp }; }), feet = [J.ankleL, J.ankleR, J.toeL, J.toeR]; assert.equal(kicks('auto')[1], 'foot'); assert.equal(kicks('auto', cut(1, feet))[1], 'knee'); assert.deepEqual(kicks('auto', cut(1, [...feet, J.kneeL, J.kneeR])), [0, 'key']);
+});
+test('a lost player starts afresh, time never runs backwards', () => { const g = GOLD[0], s = make(g); run(s, g.frames.slice(0, 60)); const f = g.frames[59]; assert.equal(s.push(f).length, 0); assert.equal(s.push({ ...f, ok: false, t: f.t + 600 }).length, 0); assert.equal(s.body.n, 0); });
+test('a camera that turns: the same joints, carried along, give the same hits when the eyes say how it moved', () => {
+  const g = GOLD[0], cx = g.aspect / 2, want = hitsOf(run(make(g), g.frames.map(f => ({ ...f, move: undefined })))); let ox = 0; const turned = g.frames.map((f, i) => { const dx = i ? .012 * Math.sin(i / 9) : 0; ox += dx; const kp = f.kp.slice(); for (let j = 0; j < 17; j++) kp[j * 3] += ox; return { ...f, w: 1e6, kp, move: [dx, 0, 0] }; });
+  const base = hitsOf(run(make(g), g.frames.map(f => ({ ...f, w: 1e6, move: undefined })))), got = hitsOf(run(make(g), turned)); assert.ok(want.length > 5 && cx > 0); assert.equal(got.length, base.length); got.forEach((h, i) => { assert.ok(Math.abs(h.time - base[i].time) < 1); assert.equal(h.lane, base[i].lane); });
+});
+test('a slow pan or zoom over somebody who sits still is not a strike, even when nobody says that the camera moves', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5; const cx = 8 / 9, f0 = GOLD[0].frames[0].kp;
+  for (const fps of [30, 60]) for (const [vx, vy, vz] of [[.12, 0, 0], [-.1, .05, 0], [0, 0, .12], [0, 0, -.1], [.08, .03, .08]]) for (const told of [false, true]) {      // picture heights a second, zoom a second: up to about 10 degrees a second. It starts and turns softly like a motor; when the eyes report it, also from one picture to the next
+    const s = createStrike(); s.setKick('foot'); let x = 0, y = 0, z = 1, hits = 0; for (let i = 0; i < fps * 9; i++) {
+      const go = i <= fps * 2 || i >= fps * 8 ? 0 : told ? i < fps * 5 ? 1 : -1 : Math.sin((i / fps - 2) / 3 * Math.PI) * 1.4, dz = go * vz / fps, dx = go * vx / fps, dy = go * vy / fps; x = x * (1 + dz) + dx; y = y * (1 + dz) + dy; z *= 1 + dz; const kp = f0.slice(); for (let j = 0; j < 17; j++) { kp[j * 3] = cx + (kp[j * 3] - cx) * z + x + rnd() * .002; kp[j * 3 + 1] = .5 + (kp[j * 3 + 1] - .5) * z + y + rnd() * .002; }
+      hits += s.push({ t: 1000 + i * 1000 / fps, dt: 1000 / fps, w: 1280, h: 720, ok: true, kp, move: told ? [dx, dy, dz] : [0, 0, 0] }).length; } assert.equal(hits, 0, `${hits} events at ${fps} fps, camera ${[vx, vy, vz]}, ${told ? 'told' : 'not told'}`);
+  }
+});
+test('fitSoundcheck learns delay, pads and spread from simulated soundchecks, and the playing after it is on the beat', () => {
+  const median = (l) => l.sort((a, b) => a - b)[l.length >> 1];
+  for (const s of SOUND) {
+    const delay = 137, frames = s.frames.map(f => ({ ...f, t: f.t + delay })), check = frames.filter(f => f.t < s.end + delay), a = performance.now(), fit = fitSoundcheck(check, s.plan), ms = performance.now() - a; assert.ok(fit, 'a fit'); const b = fitSoundcheck(s.frames.filter(f => f.t < s.end), s.plan), asked = Object.values(fit.lanes);
+    // What the player feels: how far from the beat they mean the judge hears them, over the next ten seconds. (Not: is the number what the simulated body does. It also holds how the model dates this player's strokes, and has to.)
+    const st = createStrike({ fit, lefty: s.plan.lefty }), hits = hitsOf(run(st, frames)).filter(h => h.time > s.end + delay), off = []; for (const [t, lane] of s.meant) { const e = hits.filter(h => (h.lane === KICK) === (lane === KICK)).map(h => h.time - fit.offsetMs - t).sort((p, q) => Math.abs(p) - Math.abs(q))[0]; if (Math.abs(e) < 100) off.push(e); }
+    const n = off.length, late = median(off); console.log(`   ${s.name}: offset ${fit.offsetMs.toFixed(0)} (camera ${delay}), spread ${fit.spreadMs.toFixed(0)}, false ${fit.falseHits}, lanes ${asked.map(l => l.seen + '/' + l.asked).join(' ')}, ${ms.toFixed(0)} ms; playing: ${late.toFixed(0)} ms off the beat, ${n} of ${s.meant.length} hits`);
+    assert.ok(Math.abs(fit.offsetMs - b.offsetMs - delay) < 2, 'the delay is found whatever it is'); assert.ok(n > 10 && Math.abs(late) < 20, `${late} ms off the beat`); assert.ok(fit.spreadMs < 45); assert.equal(fit.places.length, 10); assert.ok(fit.falseHits <= 1);
+    for (const l of [0, 1, 2, 3, 4]) assert.ok(fit.pads[l].every(Number.isFinite)); assert.ok(fit.pads[3][1] < fit.pads[4][1], 'the crash hangs above the floor tom'); assert.ok(asked.reduce((q, l) => q + l.seen, 0) >= .8 * asked.reduce((q, l) => q + l.asked, 0)); assert.deepEqual(JSON.parse(JSON.stringify(fit)).places, fit.places);
+  }
+});
+test('fitSoundcheck says null instead of inventing something', () => { const s = SOUND[0]; assert.equal(fitSoundcheck([], s.plan), null); const f = s.frames[0]; assert.equal(fitSoundcheck(s.frames.map(x => ({ ...x, kp: f.kp })), s.plan), null); });
+// Somebody who only stands there, holds both hands up, or crosses the arms
+const pose = (t, set) => { const kp = new Float32Array(51), put = (i, x, y) => { kp[i * 3] = x; kp[i * 3 + 1] = y; kp[i * 3 + 2] = .9; }; put(J.nose, .9, .25); put(J.shoulderL, .8, .36); put(J.shoulderR, 1, .36); put(J.hipL, .83, .62); put(J.hipR, .97, .62); set(put); return { t, w: 1280, h: 720, ok: true, kp }; };
+const rest = (p) => { p(J.elbowL, .74, .5); p(J.elbowR, 1.06, .5); p(J.wristL, .78, .6); p(J.wristR, 1.02, .6); p(J.handL, .78, .62); p(J.handR, 1.02, .62); }, up = (p) => { p(J.elbowL, .74, .22); p(J.elbowR, 1.06, .22); p(J.wristL, .76, .08); p(J.wristR, 1.04, .08); p(J.handL, .76, .05); p(J.handR, 1.04, .05); }, x = (p) => { p(J.elbowL, .79, .52); p(J.elbowR, 1.01, .52); p(J.wristL, .95, .4); p(J.wristR, .85, .4); p(J.handL, .97, .37); p(J.handR, .83, .37); };
+test('signs: both hands up and the X are heard once, drumming never makes them', () => {
+  const play = (list) => { const b = new Body(), g = new Gestures(), out = []; let t = 1000; for (const [set, ms] of list) for (const end = t + ms; t < end; t += 33) { const f = pose(t, set); b.push(f); const s = g.push(f, b); if (s) out.push(s); } return out; };
+  assert.deepEqual(play([[rest, 900], [up, 1500], [rest, 800], [x, 1300], [rest, 800], [up, 700]]), ['star', 'power', 'star']); assert.deepEqual(play([[rest, 500], [up, 130], [rest, 500], [x, 160], [rest, 500]]), []); for (const g of GOLD) assert.deepEqual(run(make(g), g.frames).filter(h => h.type !== 'hit'), []); for (const s of SOUND) { const from = s.plan.steps.find(q => q.id === 'up').from; for (const h of run(createStrike({ lefty: s.plan.lefty }), s.frames)) if (h.type !== 'hit') { assert.equal(h.type, 'star'); assert.ok(h.time > from - 600); } }
+});
+/** createDrums between a camera without a camera and the judge of the game. offset: drumOffsetMs. Events are timed as src/app.js does it (#when): only source 'camera' gets the soundcheck's delay taken off. */
+const rig = (offset = 0, v = {}) => {
+  class Eyes extends Emitter { close() {} } class Settings extends Emitter { v = { drumKick: 'foot', drumLefty: false, drumOffsetMs: offset, ...v }; get(k) { return this.v[k]; } }
+  const eyes = new Eyes(), input = new Emitter(), drums = createDrums({ input, settings: new Settings(), eyes }), got = []; input.on('input', e => got.push(e)); drums.start({ player: 1 }); return { drums, got, eyes, when: (e) => (e.time - (e.source === 'camera' ? offset : 0)) / 1000 };
+};
+const signs = (late) => { const L = []; let t = 1000; for (const [set, ms] of [[rest, 900], [up, 1500], [rest, 800], [x, 1300], [rest, 800]]) for (const end = t + ms; t < end; t += 33) L.push({ ...pose(t, set), t: t + late }); return L; };
+test('createDrums: every hit carries the raw time, five pad probabilities, limb, velocity and source; the signs carry the source too', () => {
+  for (const g of GOLD) {
+    const at = (late) => { const r = rig(late, { drumLefty: g.lefty, drumFit: g.places ? { version: 2, places: g.places, lefty: g.lefty } : null }); for (const f of g.frames) r.eyes.emit('frame', { ...f, t: f.t + late }); return r.got; }, a = at(0), b = at(150), limbs = new Set(); assert.ok(a.length > 5); assert.equal(a.length, b.length);
+    a.forEach((h, i) => {
+      assert.equal(h.type, 'hit'); assert.equal(h.source, 'camera'); assert.equal(h.player, 1); assert.ok(h.velocity > 0 && h.velocity <= 1); assert.ok(['L', 'R', 'kick'].includes(h.limb)); limbs.add(h.limb); assert.equal(h.limb === 'kick', h.lane === KICK); assert.ok(Math.abs(b[i].time - h.time - 150) < 1e-3, 'the delay of the camera stays in the time, taking it off is the job of the judge');
+      if (h.lane === KICK) assert.equal(h.where, undefined); else { assert.equal(h.where.length, 5); assert.ok(h.where.every(p => p >= 0 && p <= 1)); assert.ok(Math.abs(h.where.reduce((p, q) => p + q) - 1) < 1e-5); }
+    }); assert.equal(new Set(a.filter(h => h.where).map(h => h.where)).size, a.filter(h => h.where).length, 'nobody shares an array with a later hit');
+  }
+  const r = rig(150); for (const f of signs(150)) r.eyes.emit('frame', f); const s = r.got.filter(e => e.type !== 'hit'); assert.deepEqual(s.map(e => e.type), ['star', 'power']); for (const e of s) { assert.equal(e.source, 'camera'); assert.equal(e.player, 1); assert.ok(Number.isFinite(e.time)); }
+});
+test('from the camera through createDrums into a real drum session: hits and signs are judged when they happened', () => {
+  const late = 150, g = GOLD[0], opt = { drumFit: { version: 2, places: g.places, lefty: g.lefty } }, first = rig(0, opt); for (const f of g.frames) first.eyes.emit('frame', f); const notes = first.got.map(h => ({ lane: h.lane, t: h.time / 1000 }));
+  const play = (offset) => { const r = rig(offset, opt), s = session(chartOf(notes.map(n => d(n.lane, n.t))), { tuning: { grace: graceFor({ source: 'camera', offsetMs: late }) } }); for (const f of g.frames) { r.eyes.emit('frame', { ...f, t: f.t + late }); for (const e of r.got.splice(0)) s.input(e, r.when(e)); s.update((f.t + late) / 1000); } s.update(notes.at(-1).t + 2); return s; };
+  const good = play(late), bad = play(0); assert.equal(good.state.hits, good.state.total); assert.equal(good.state.misses, 0); assert.ok(good.state.total > 5); assert.ok(bad.state.hits < good.state.hits, 'and the test would notice a wrong delay');
+  const r = rig(late), s = session(chartOf([d(0, 30)])), seen = []; s.villainy.deploy = (t) => seen.push(['star', t]); s.usePower = (_, t) => seen.push(['power', t]); for (const f of signs(late)) { r.eyes.emit('frame', f); for (const e of r.got.splice(0)) s.input(e, r.when(e)); s.update(f.t / 1000); } s.update(9);
+  assert.deepEqual(seen.map(q => q[0]), ['star', 'power']); for (const [i, from] of [[0, 1.9], [1, 4.2]]) assert.ok(seen[i][1] > from + .2 && seen[i][1] < from + .5, `${seen[i]}: the arms were there at ${from}`);
+});
+test('createDrums: opens nothing by itself, feeds the input only while started, follows the settings, lets the camera go', async () => {
+  class Eyes extends Emitter { opened = 0; closed = 0; open() { this.opened++; } close() { this.closed++; } } class Settings extends Emitter { v = { drumKick: 'auto', drumLefty: false }; get(k) { return this.v[k]; } set(k, v) { this.v[k] = v; this.emit(k, v); } } const eyes = new Eyes(), input = new Emitter(), settings = new Settings(), d = createDrums({ input, settings, eyes }), got = [], own = []; input.on('input', e => got.push(e)); d.on('hit', e => own.push(e)); let frames = 0; d.on('frame', () => frames++);
+  const g = GOLD[0]; d.eyes.emit('frame', g.frames[0]); assert.equal(eyes.opened, 0); assert.equal(got.length, 0); assert.equal(frames, 1); settings.set('drumFit', { version: 2, places: g.places, lefty: false }); settings.set('drumKick', 'foot'); d.start({ player: 2 }); for (const f of g.frames) eyes.emit('frame', f); assert.ok(got.length > 5); assert.deepEqual(got, own); assert.ok(got.every(h => h.player === 2 && h.source === 'camera' && h.type === 'hit')); assert.deepEqual(plain(got), plain(run(make(g), g.frames)));
+  assert.equal(d.kickMode, 'foot'); settings.set('drumKick', 'key'); assert.equal(d.kickMode, 'key'); d.stop(); assert.equal(eyes.closed, 1); const n = got.length; for (const f of g.frames) eyes.emit('frame', f); assert.equal(got.length, n); assert.equal(await d.fitSoundcheck([], { steps: [] }), null); d.dispose();
+});

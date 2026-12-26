@@ -1,0 +1,25 @@
+node_modules/
+# built files: run `node tools/build.mjs` to make index.html
+/index.html
+*.tmp
+# test output: screenshots, decoded music, python venvs. Never track the user's songs
+test/out/
+spike/*.html
+__pycache__/
+*.log
+# audio never belongs in this repo; demo songs are generated in code
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.wav
+*.pcm
+*.f32
+
+# big models, rebuilt by tools/packs
+/packs/
+tools/.venv/
+
+# what tools/release.mjs and tools/site/build.mjs make
+/dist/

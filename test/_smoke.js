@@ -1,0 +1,2 @@
+import { harness } from './lib/harness.js';
+harness(async h => { const { THREE } = h; const m = new THREE.Mesh(new THREE.TorusKnotGeometry(.8, .25, 128, 24), new THREE.MeshPhysicalNodeMaterial({ color: 0xc79a4b, metalness: 1, roughness: .25 })); m.position.set(0, 2.6, -2); m.castShadow = true; h.scene.add(m); h.onFrame(s => { m.rotation.y = s.beat * .4; m.scale.setScalar(1 + s.bass * .1); }); }, { stage: true });

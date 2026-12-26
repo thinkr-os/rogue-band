@@ -1,0 +1,11 @@
+// Live mode through the real App: share a tab, play with a bot, pause, resume, end the share, results. node test/live-app.mjs
+import { fileUrl } from '../tools/shot.mjs';
+import { launchSilent } from './live-browser.mjs';
+const { browser, newPage, logs } = await launchSilent({ args: ['--auto-select-tab-capture-source-by-title=GVSOURCE'] }), kill = setTimeout(() => { console.log('TIMEOUT', logs.slice(-15)); browser.close().finally(() => process.exit(2)); }, 57000);
+try {
+  const src = await newPage('src'); await src.goto(fileUrl('test/out/live-source.html')); const p = await newPage('game'); await p.goto(fileUrl('test/out/live-app.html')); await p.bringToFront(); await p.click('#go'); await p.waitForFunction(`app.state === 'playing' || T.log.some(l => l[1] === 'toast')`, null, { timeout: 15000 });
+  await p.evaluate('app.live.attachSession(app.sessions)'); await src.evaluate(() => S.play({ style: 'house', bpm: 124, bars: 14 })); await p.waitForFunction('app.clock.songTime > 7', null, { timeout: 25000 }); const st = () => p.evaluate(`(() => { const s = app.sessions[0]?.state; return { state: app.state, t: app.clock.songTime, live: app.live.state, notes: app.chart?.tracks.guitar.medium?.length, judged: s && s.hits + s.misses, hits: s?.hits, score: s?.score, stats: app.live.stats }; })()`);
+  console.log('playing', JSON.stringify(await st())); await p.evaluate('app.pause()'); await p.waitForTimeout(1500); const a = await st(); await p.evaluate('app.resume()'); await p.waitForTimeout(2500); const c = await st(); console.log('paused at', a.t.toFixed(2), 'then', c.t.toFixed(2), c.state); await p.waitForFunction('app.clock.songTime > 16', null, { timeout: 25000 }); console.log('later', JSON.stringify(await st()));
+  await src.close(); await p.waitForFunction(`app.state === 'results' || app.state === 'menu'`, null, { timeout: 20000 }); console.log('end', JSON.stringify(await p.evaluate(`({ state: app.state, songs: app.live.songs, log: T.log, errs: T.errs, results: (app.results || T.results) ? JSON.stringify(app.results || T.results).slice(0, 500) : null })`)));
+} catch (e) { console.log('ERR', e.message.slice(0, 500)); }
+console.log(logs.join('\n').slice(0, 1500)); clearTimeout(kill); await browser.close();

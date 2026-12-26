@@ -1,0 +1,9 @@
+// What the signal processing of src/analysis alone knows about the drums: its kick, snare and hat scores for every event of every WAV in a folder.
+//   node tools/drums/charts/baseline.mjs <folder> <out.json>       then: python baseline.py <folder.npz> <out.json>
+import fs from 'node:fs'; import path from 'node:path';
+import { FeatureExtractor, levelGain } from '../../../src/analysis/features.js'; import { detectEvents } from '../../../src/analysis/events.js';
+export function readWav(file) { const b = fs.readFileSync(file), dv = new DataView(b.buffer, b.byteOffset, b.length); let p = 12, rate = 0, ch = 1; while (p < b.length) { const id = b.toString('latin1', p, p + 4), n = dv.getUint32(p + 4, true); if (id === 'fmt ') { ch = dv.getUint16(p + 10, true); rate = dv.getUint32(p + 12, true); } if (id === 'data') { const c = Array.from({ length: ch }, () => new Float32Array(Math.floor(Math.min(n, b.length - p - 8) / 2 / ch))); for (let i = 0; i < c[0].length; i++) for (let k = 0; k < ch; k++) c[k][i] = dv.getInt16(p + 8 + (i * ch + k) * 2, true) / 32768; return { channels: c, sampleRate: rate }; } p += 8 + n + (n & 1); } throw new Error('no data in ' + file); }
+if (process.argv[1] && path.basename(process.argv[1]) === "baseline.mjs") {   // not when another tool borrows readWav
+  const out = {}; for (const f of fs.readdirSync(process.argv[2]).filter(f => f.endsWith('.wav')).sort()) { const { channels, sampleRate } = readWav(path.join(process.argv[2], f)), fx = new FeatureExtractor({ sampleRate, seconds: channels[0].length / sampleRate, gain: levelGain(channels) }); fx.push(channels[0], null, 0, channels[0].length); fx.finish(); out[f] = detectEvents(fx).events.map(e => [e.t, e.kick, e.snare, e.hat].map(v => +v.toFixed(4))); }
+  fs.writeFileSync(process.argv[3], JSON.stringify(out)); console.log(Object.keys(out).length, 'files');
+}

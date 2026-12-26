@@ -1,0 +1,6 @@
+// What the body network and the close look each say about hands and feet, picture by picture, for mix.py. node test/drums-eyes/mix.mjs <film.mp4> <out.json> [start s] [seconds]
+import fs from 'node:fs'; import { decode } from '../../tools/drums/track.mjs'; import { Tracker } from '../../src/drums/eyes/tracker.js'; import { loadNets } from '../../src/drums/eyes/net/load.mjs';
+const [film, out, start = '0', seconds = '0'] = process.argv.slice(2), t = await Tracker.create(loadNets()), rows = [], report = t.report; let body, near;
+t.report = function (at, ok) { body = [...this.raw]; near = [...this.near]; return report.call(this, at, ok); }; const P = [[5, 7], [6, 8], [13, 15], [14, 16]];
+await decode(film, { start: +start, seconds: +seconds }, (im, i, at) => { const f = t.push(im, at), h = f.h, w = f.w, r = {}; P.forEach((p, l) => p.forEach((j, k) => { const q = l * 6 + k * 3; r[j] = [(w - body[j * 3]) / h, body[j * 3 + 1] / h, body[j * 3 + 2], (w - near[q]) / h, near[q + 1] / h, near[q + 2]]; })); rows.push({ i, at, ok: f.ok, S: t.S / h, r }); });
+fs.mkdirSync(out.replace(/[^/\\]*$/, ''), { recursive: true }); fs.writeFileSync(out, JSON.stringify({ fps: 0, start: +start, rows })); console.log(film, rows.length);

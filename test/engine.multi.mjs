@@ -1,0 +1,7 @@
+// node test/engine.multi.mjs "<query>" WxH out-prefix  name1 "js1" name2 "js2" ...   one page, several states, one screenshot each (plus frame diffs against the first)
+import { launch, fileUrl } from '../tools/shot.mjs'; import fs from 'node:fs';
+const [q, size, pre, ...rest] = process.argv.slice(2), { browser, page, logs } = await launch({ size: size.split('x').map(Number), exclusive: !!process.env.EXCL }); const kill = setTimeout(() => { console.log('TIMEOUT', logs.slice(-8).join('\n').slice(0, 1500)); browser.close().finally(() => process.exit(2)); }, 55000 * (+process.env.PATIENCE || 1));
+await page.goto(fileUrl(`test/out/${process.env.PAGE || 'engine'}.html?` + q)); await page.waitForFunction('window.H&&(H.ready||H.errs.length)', null, { timeout: 40000 * (+process.env.PATIENCE || 1) }).catch(e => console.log(e.message)); await page.waitForTimeout(700);
+const cdp = await page.context().newCDPSession(page); void cdp;
+for (let i = 0; i < rest.length; i += 2) { const v = await page.evaluate(`(async()=>{const e=H.engine;${rest[i + 1]}})()`).catch(e => 'ERR ' + e.message); await page.waitForTimeout(600); await page.screenshot({ path: `test/out/${pre}-${rest[i]}.png` }); if (v !== undefined && v !== null) console.log(rest[i], JSON.stringify(v)); }
+console.log(JSON.stringify(await page.evaluate('H.errs.slice(0,4)'))); console.log([...new Set(logs)].filter(l => !/powerPreference/.test(l)).slice(0, 8).join('\n').slice(0, 2500)); clearTimeout(kill); fs.appendFileSync('test/out/engine.log', ''); await browser.close();

@@ -1,0 +1,12 @@
+// Heard words against the written lyrics (JamendoLyrics): word error rate, and how far word starts are from the annotated ones for the words that are right.
+//   node test/vocals-proof-wer.mjs [name …]      reads test/out/vocals/heard/<name>.json
+import fs from 'node:fs'; const J = 'test/out/band/dl/jamendo', H = 'test/out/vocals/heard', norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(H).map(f => f.replace('.json', '')).filter(n => fs.existsSync(`${J}/lyrics/${n}.txt`));
+for (const n of names) {
+  const h = JSON.parse(fs.readFileSync(`${H}/${n}.json`)), raw = fs.readFileSync(`${J}/lyrics/${n}.txt`, 'utf8').split(/\s+/).filter(Boolean), T = fs.readFileSync(`${J}/annotations/words/${n}.csv`, 'utf8').trim().split(/\r?\n/).slice(1).map(l => +l.split(',')[0]);
+  const R = raw.flatMap((w, i) => norm(w).map(x => ({ w: x, t: raw.length === T.length ? T[i] : NaN }))), G = h.words.flatMap(w => norm(w.text).map(x => ({ w: x, t: w.t }))), m = R.length, k = G.length, D = Array.from({ length: m + 1 }, (_, i) => { const a = new Int32Array(k + 1); a[0] = i; return a; }); for (let j = 0; j <= k; j++) D[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= k; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (R[i - 1].w === G[j - 1].w ? 0 : 1));
+  let i = m, j = k, sub = 0, del = 0, ins = 0; const dt = []; while (i || j) { if (i && j && D[i][j] === D[i - 1][j - 1] + (R[i - 1].w === G[j - 1].w ? 0 : 1)) { if (R[i - 1].w === G[j - 1].w) { if (R[i - 1].t === R[i - 1].t) dt.push(G[j - 1].t - R[i - 1].t); } else sub++; i--; j--; } else if (i && D[i][j] === D[i - 1][j] + 1) { del++; i--; } else { ins++; j--; } }
+  const near = (x) => (100 * dt.filter(d => Math.abs(d) < x).length / Math.max(1, dt.length)).toFixed(0), s = [...dt].sort((a, b) => a - b);
+  console.log(`${n.padEnd(40)} ${h.lang}  words ${m}, heard ${k} | error ${(100 * (sub + del + ins) / m).toFixed(0)} % (wrong ${sub}, missing ${del}, too many ${ins}) | starts of ${dt.length} right words: within 100 ms ${near(.1)} %, 200 ms ${near(.2)} %, 500 ms ${near(.5)} %, median ${((s[s.length >> 1] ?? NaN) * 1000).toFixed(0)} ms${raw.length === T.length ? '' : ` (annotation count ${T.length} differs from ${raw.length})`}`);
+}

@@ -1,0 +1,24 @@
+{
+  "name": "rogue-band",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch",
+    "test": "node --test \"test/*.test.mjs\"",
+    "release": "node tools/release.mjs",
+    "site": "node tools/site/build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  },
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22.2"
+  }
+}

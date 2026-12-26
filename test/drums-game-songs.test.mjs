@@ -1,0 +1,39 @@
+// Drums inside GameSession over whole songs: arrival, mashing, random input, speed. node --test test/drums-game-songs.test.mjs     Strikes are simulated.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { C, F, H, K, S, T, chartOf, d, drumChart, flat, play, replay, robot, session, tape } from './drums-game-lib.mjs'; import { GameSession, RobotDrummer, Rival, graceFor } from '../src/game/index.js'; import { DrumKeys } from '../src/game/drums/index.js'; import { rng } from '../src/core/rng.js'; import { DIFFICULTIES, NS } from '../src/core/types.js'; import { DRUM_PADS } from '../src/drums/lanes.js';
+const eq = assert.equal, ok = assert.ok, G = .25, sum = (a) => a.reduce((x, y) => x + y, 0);
+/** Camera view of a hand: one main pad with probability p, the rest on another. */
+const view = (main, p, other) => { const w = [0, 0, 0, 0, 0]; w[main] = p; w[other] += 1 - p; return { where: Float32Array.from(w), source: 'camera' }; };
+
+test('the perfect robot full-combos every difficulty, tempo and seed, with powers and without', () => {
+  for (const bpm of [70, 100, 140, 185]) for (const difficulty of DIFFICULTIES) for (let seed = 1; seed <= 3; seed++) { const { res } = robot(drumChart({ bpm, seed }), { difficulty, seed, loot: seed & 1 ? 'solo' : 'off', loadout: seed === 3 ? ['chainLightning', 'moshPit', 'magnet'] : [] }); ok(res.fc && res.misses === 0 && res.overstrums === 0 && res.percent === 100, `${bpm} ${difficulty} ${seed}: ${res.misses} missed`); eq(res.stars, 6); eq(res.lanes.length, 6); eq(sum(res.lanes.map(l => l.total)), res.total); }
+});
+test('whatever the order, delay and frame rate of arrival: same events, same results', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const chart = drumChart({ seed, bpm: 90 + seed * 9 }), o = { difficulty: DIFFICULTIES[seed % 5], seed, tuning: { grace: .3 }, loadout: ['shadowClone', 'chainLightning', 'moshPit'], assist: { noFail: seed % 3 === 0, aim: ['loose', 'normal', 'strict'][seed % 3] }, modifiers: seed % 4 === 0 ? ['vampire', 'chaos'] : [] }, events = tape(chart, { ...o, robotSeed: seed, skill: .55 + .04 * seed }), a = replay(chart, events, 60, o), r = rng('arrive' + seed);
+    ok(a.log.length > 200); const late = events.map(([, t, w]) => w - t); ok(Math.max(...late) > .15, 'the tape really is late'); ok(events.some((e, i) => i && events[i - 1][1] > e[1]), 'and out of order');
+    const same = (b, what) => { const at = a.log.findIndex((x, i) => x !== b.log[i]); eq(at, -1, `seed ${seed} ${what}: ${a.log[at]} / ${b.log[at]}`); eq(b.log.length, a.log.length); eq(b.res, a.res, what); };
+    for (const hz of seed < 3 ? [30, 144, 1000] : [30, 144]) same(replay(chart, events, hz, o), hz + ' Hz'); same(replay(chart, events, 60, { ...o, arrive: (e, t) => t - .05 }), 'predicted'); same(replay(chart, events, 60, { ...o, arrive: (e, t) => t }), 'on time'); for (let k = 0; k < 3; k++) same(replay(chart, events, 60, { ...o, arrive: (e, t) => t + r() * .28 }), 'shuffled'); same(replay(chart, events, 0, { ...o, arrive: (e, t) => t + r() * .1, frames: () => .001 + r() ** 4 * .18 }), 'jittery frames');
+  }
+});
+test('mashing never pays', () => {
+  const worst = {}, styles = { bothHands: [16, 2], windmill: [10, 0], frantic: [28, 6], slow: [6, 2], everyEighth: 0, everyKeyOnEveryEighth: 1 };
+  for (const [name, rate] of Object.entries(styles)) for (const difficulty of DIFFICULTIES) for (let seed = 1; seed <= 3; seed++) {
+    const r = rng(name + seed), c = drumChart({ seed: seed + 20 }), pads = DRUM_PADS[difficulty].filter(l => l < 5), noFail = seed < 3, s = session(c, { difficulty, seed, assist: { noFail } }), ev = [];
+    if (rate.length) { for (let t = 0, k = 0; t < 64; t += r.range(.6, 1.4) / rate[0], k++) ev.push([t, r.pick(pads), k & 1 ? 'L' : 'R']); for (let t = 0; rate[1] && t < 64; t += r.range(.6, 1.4) / rate[1]) ev.push([t, K, 'kick']); } else for (let t = 0; t < 64; t += .25) for (const l of [...pads, K]) ev.push([t + l * .002, l, l === K ? 'kick' : l & 1 ? 'L' : 'R']);
+    let i = 0; ev.sort((a, b) => a[0] - b[0]); for (let t = -1; t < 68; t += 1 / 60) { while (i < ev.length && ev[i][0] <= t) { const [at, lane, limb] = ev[i++]; s.input({ type: 'hit', lane, limb, velocity: .8, source: rate === 1 ? 'keys' : 'camera' }, at); } s.update(t); }
+    const res = s.finish(), what = `${name} ${difficulty} ${seed}: ${res.percent.toFixed(1)}% ${res.stars} stars, ${(res.score / s.par.total * 100).toFixed(0)}% of par`; if (!noFail) { ok(res.failed, 'out of the song ' + what); continue; }
+    ok(res.judged === res.total); const w = worst[name] ||= { accuracy: 0, stars: 0, par: 0 }; w.accuracy = Math.max(w.accuracy, Math.round(res.percent)); w.stars = Math.max(w.stars, res.stars); w.par = Math.max(w.par, Math.round(res.score / s.par.total * 100)); ok(res.stars <= 3 && res.score < s.par.total * .4, what);
+  } console.log('  the best that mashing gets (simulated, cannot fail):', JSON.stringify(worst));
+});
+test('honest players never count as flailing, whatever their level', () => { let n = 0, o = 0; for (const difficulty of DIFFICULTIES) for (const skill of [.2, .4, .6, .8]) for (let seed = 1; seed <= 3; seed++) { const { log, res } = robot(drumChart({ seed }), { difficulty, skill, camera: true, seed, robotSeed: seed, personality: 'showboat', assist: { noFail: true } }); n += log.filter(e => e.type === 'flail').length; o += res.overstrums; } ok(n <= 2, `${n} flails`); ok(o <= 6, `${o} costly strays`); });
+test('state, results and invariants under random input of every kind', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const r = rng('fuzz' + seed), s = session(drumChart({ seed }), { difficulty: r.pick(DIFFICULTIES), seed, loot: 'solo', loadout: ['magnet', 'overload', 'doubleOrNothing'], modifiers: r() < .5 ? [r.pick(['chaos', 'doubleNotes', 'vampire', 'heavyHands', 'allTaps'])] : [], assist: { noFail: r() < .5 } }); let t = -2;
+    while (t < 66) { t += r() * .07; const k = r(), at = t - r() * .4 + .05; if (k < .8) s.input({ type: 'hit', lane: r.int(0, 5), limb: r.pick(['L', 'R', 'kick']), velocity: r(), where: r() < .5 ? Array.from({ length: 5 }, () => r()) : undefined }, at); else if (k < .83) s.input({ type: 'star' }, at); else if (k < .86) s.input({ type: 'power', slot: r.int(0, 2) }, at); else if (k < .9) s.input({ type: r.pick(['strum', 'fret', 'whammy', 'nav', 'pause', 'tilt']), lane: 1, mask: 2, value: r(), active: r() < .5 }, at); else if (k < .905) s.sabotage(r.pick(['laneSwap', 'brokenString', 'whammyBomb', 'difficultyUp', 'rustyStrings', 'earthquake']), {}, s.now); if (r() < .6) s.update(t); ok(s.state.rock >= 0 && s.state.rock <= 1 && s.state.score >= 0 && s.state.starMeter >= 0 && s.state.starMeter <= 1 && Number.isFinite(s.state.score)); ok(s.notes.every((n, i) => !i || n.t >= s.notes[i - 1].t)); }
+    const res = s.finish(); ok(Math.abs(sum(Object.values(res.breakdown)) - res.score) < 1e-6); if (!res.failed) eq(res.hits + res.misses, res.total, 'seed ' + seed); for (const bad of [{ type: 'hit', lane: 9 }, { type: 'hit', lane: NaN }, { type: 'hit' }]) s.input(bad, t); s.input({ type: 'hit', lane: 1 }, NaN);
+  }
+});
+test('a frame costs far less than 0.05 ms', () => {
+  const chart = drumChart({ duration: 240, bpm: 150 }), ev = tape(chart, { difficulty: 'expert', skill: .85 }); let best = 9; for (let k = 0; k < 4; k++) { const s = new GameSession({ chart, track: 'drums', difficulty: 'expert' }), q = ev.map(x => x).sort((a, b) => a[2] - b[2]); let i = 0, n = 0; const t0 = performance.now(); for (let t = 0; t < 240; t += 1 / 60, n++) { while (i < q.length && q[i][2] <= t) { s.input(q[i][0], q[i][1]); i++; } s.update(t); s.drainEvents(); } best = Math.min(best, (performance.now() - t0) / n); } console.log(`  ${(best * 1000).toFixed(1)} us per frame, ${ev.length} events`); ok(best < .05);
+});

@@ -1,0 +1,12 @@
+// How often, and between which steps, the tempo leaps (more than 41 %, halves and doubles aside). node test/woodshed-jumps.mjs <kind> [seeds] [first seed] [difficulty]
+import { demoCharts } from './brain-sim.mjs';
+import { playSong, room, train } from './woodshed-lib.mjs';
+import { critique } from './woodshed-bot.js';
+const [kind = 'set', seeds = 8, from = 1, difficulty = 'hard'] = process.argv.slice(2), cs = demoCharts(), library = { getChart: async (id) => cs.find(c => c.songId === id) || null, get: (id) => ({ title: 'Title of ' + id }), getAudio: async () => new ArrayBuffer(8) };
+const student = { cap: 11, learn: .004, troubles: [{ gram: 'B Y R', v90: 4.2, how: 'late' }, { gram: 'RY YB', v90: 2.4, how: 'wrong', instead: 'RY' }] }, by = {}; let steps = 0, leaps = 0, over = 0, other = 0, n = 0; const sizes = [], t0 = process.cpuUsage(), kinds = {};
+for (let seed = +from; seed < +from + +seeds && process.cpuUsage(t0).user < 45e6; seed++) {
+  const R = room({ seed, library }); for (const c of cs.slice(0, 3)) playSong(R.trainer, c, { difficulty, seed, student }); const o = await train(R, { kind, minutes: 5, difficulty, ...(kind === 'song' ? { songId: cs[seed % 3].songId } : {}) }, { seed: seed + 9, student, max: 360 }), L = o.log.filter(e => e.type === 'riff' && e.phase !== 'listen' && e.round === 1); n++;
+  for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], d = Math.log2(b.bpm / a.bpm), m = Math.min(Math.abs(d), Math.abs(Math.abs(d) - 1)); steps++; sizes.push(Math.abs(d)); if (Math.abs(d) > .26) over++; if (Math.abs(d) > .5 && Math.abs(Math.abs(d) - 1) > .25) { leaps++; const k = `${a.what}>${b.what}`; (by[k] ??= []).push(`${a.bpm.toFixed(0)}-${b.bpm.toFixed(0)}`); } }
+  for (const b of critique(o.log, { difficulty }).bad) if (!/^tempo/.test(b.what)) { other++; const k = b.what.replace(/[\d.]+/g, '#').slice(0, 60); kinds[k] = (kinds[k] || 0) + 1; }
+}
+sizes.sort((a, b) => a - b); console.log(`${kind} ${difficulty}: ${n} sessions, ${steps} changes of riff, ${leaps} leaps (${(leaps / steps * 100).toFixed(1)} %, ${(leaps / n).toFixed(2)} a session), more than 20 %: ${(over / steps * 100).toFixed(0)} %, other complaints ${other}, ${(process.cpuUsage(t0).user / 1e6).toFixed(0)} s`); for (const [k, v] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) console.log(`   ${v.length} ${k}: ${v.slice(0, 8).join(' ')}`); for (const [k, v] of Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 6)) console.log(`   ${v} x ${k}`); process.exit(0);

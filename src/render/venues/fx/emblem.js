@@ -1,0 +1,5 @@
+/** The villain's mark: a crown of horns over a split plectrum. Canvas 2D, centred, half height s. */
+export function hornsPath(c, s) {
+  c.beginPath(); c.moveTo(0, .92 * s); c.bezierCurveTo(-.42 * s, .55 * s, -.62 * s, .12 * s, -.55 * s, -.18 * s); c.bezierCurveTo(-.78 * s, -.3 * s, -.95 * s, -.62 * s, -.8 * s, -.98 * s); c.bezierCurveTo(-.68 * s, -.62 * s, -.42 * s, -.46 * s, -.2 * s, -.42 * s); c.lineTo(0, -.66 * s); c.lineTo(.2 * s, -.42 * s); c.bezierCurveTo(.42 * s, -.46 * s, .68 * s, -.62 * s, .8 * s, -.98 * s); c.bezierCurveTo(.95 * s, -.62 * s, .78 * s, -.3 * s, .55 * s, -.18 * s); c.bezierCurveTo(.62 * s, .12 * s, .42 * s, .55 * s, 0, .92 * s); c.closePath();
+}
+export function hornsEyes(c, s) { for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * .1 * s, .06 * s); c.lineTo(k * .44 * s, -.14 * s); c.quadraticCurveTo(k * .42 * s, .12 * s, k * .2 * s, .16 * s); c.closePath(); c.fill(); } c.beginPath(); c.moveTo(-.22 * s, .4 * s); c.lineTo(-.1 * s, .34 * s); c.lineTo(0, .42 * s); c.lineTo(.1 * s, .34 * s); c.lineTo(.22 * s, .4 * s); c.lineTo(0, .52 * s); c.closePath(); c.fill(); }

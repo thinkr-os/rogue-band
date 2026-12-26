@@ -1,0 +1,6 @@
+// node test/venues-order.mjs [tier] [webgl|-] [part/parts]   Every ordered pair of venues, with every dressing at least once, on the real engine: errors, pipelines, leftovers. Build venues-swap.html first.
+import { open } from './venues-page.mjs';
+const tier = process.argv[2] || 'high', gl = process.argv[3] === 'webgl' ? '&webgl=1' : '', [part, parts] = (process.argv[4] || '1/1').split('/').map(Number), { page, done } = await open(`v=foundry&tier=${tier}${gl}`, [860, 360], 900); console.log('boot', await page.evaluate('mem()'));
+const ORDER = [['foundry', 'foundry_strike'], ['cathedral', 'cathedral_vespers'], ['foundry', 'foundry_pour'], ['coast', 'coast_matinee'], ['cathedral', 'cathedral_blackmass'], ['cathedral', 'cathedral_vespers'], ['coast', 'coast_gale'], ['coast', 'coast_coronation'], ['foundry', 'foundry_pour'], ['cathedral', 'cathedral_vespers'], ['coast', 'coast_matinee'], ['foundry', 'foundry_pour'], ['coast', 'coast_matinee'], ['foundry', 'foundry_pour']];
+const n = ORDER.length / parts; for (const [id, d] of ORDER.slice(Math.max(0, Math.round(n * (part - 1)) - 1), Math.round(n * part))) { const r = await page.evaluate(([id, d]) => swap(id, d), [id, d]); await page.waitForTimeout(700); console.log(r.slice(0, 330)); console.log('   ', await page.evaluate('mem()'), 'errors', await page.evaluate('H.errs.length')); }
+await done();

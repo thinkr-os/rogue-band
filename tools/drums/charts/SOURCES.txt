@@ -1,0 +1,16 @@
+What the drum network (src/drums/chart/weights.js) was trained and tested on. None of this audio is in the repository or in the game; the weights are our own.
+The downloads live in test/out/drums/dl/chart-* (git-ignored) and can be fetched again with fetch.py. credits.txt lists every artist and author by name.
+
+Groove MIDI Dataset 1.0.0 (drum performances as MIDI)            CC BY 4.0
+  "Learning to Groove with Inverse Sequence Transformations", J. Gillick, A. Roberts, J. Engel, D. Eck, D. Bamman, ICML 2019. magenta.tensorflow.org/datasets/groove
+Expanded Groove MIDI Dataset 1.0.0 (353 recordings of 43 electronic kits)   CC BY 4.0
+  "Improving Perceptual Quality of Drum Transcription with the Expanded Groove MIDI Dataset", L. Callender, C. Hawthorne, J. Engel, 2020. magenta.tensorflow.org/datasets/e-gmd
+Freesound One-Shot Percussive Sounds (single drum samples; only the CC0 and CC BY items were used)   zenodo.org/record/3665275
+  "Neural Percussive Synthesis Parameterised by High-Level Timbral Features", A. Ramires, P. Chandna, X. Favory, E. Gomez, X. Serra, ICASSP 2020. Authors: credits.txt
+FMA: A Dataset For Music Analysis (30 s clips; only tracks under CC BY, CC0 or public domain were used)   github.com/mdeff/fma
+  "FMA: A Dataset for Music Analysis", M. Defferrard, K. Benzi, P. Vandergheynst, X. Bresson, ISMIR 2017. Artists: credits.txt
+LibriTTS dev-clean, part (six chapters by three speakers, as voices over the music)   CC BY 4.0
+  "LibriTTS: A Corpus Derived from LibriSpeech for Text-to-Speech", H. Zen et al., Interspeech 2019. openslr.org/60
+Demucs v4, model htdemucs (used while preparing the data, not shipped)   MIT, Meta Platforms, Inc.
+  "Hybrid Transformers for Music Source Separation", S. Rouard, F. Massa, A. Defossez, ICASSP 2023. github.com/facebookresearch/demucs
+Everything else (synthesised kits, basses, chords, patterns) is made by kits.py, patterns.py and render.py.

@@ -1,0 +1,13 @@
+diff --git a/src/render/engine/fastpath.js b/src/render/engine/fastpath.js
+index f9c542f..394764d 100644
+--- a/src/render/engine/fastpath.js
++++ b/src/render/engine/fastpath.js
+@@ -24,7 +24,7 @@ class Watch {
+     this.ok = !(o.isSkinnedMesh || o.isBatchedMesh || o.morphTargetInfluences?.length || hooks || ro.camera.isArrayCamera || (o.instanceMatrix && o.instanceMatrix.usage === THREE.DynamicDrawUsage)); if (!this.ok) return;
+     for (const n of s.updateNodes) {
+       if (n.isUniformNode) { if (n.updateType === 'object' && !known.has(n) && !n.value?.isMatrix3) computed.add(n); continue; } // a Matrix3 is a texture transform
+-      for (const k in n) if (n[k]?.isUniformNode) owned.add(n[k]); // reference nodes write these per object, so between draws they hold somebody else's value
++      for (const k of Object.keys(n)) if (n[k]?.isUniformNode) owned.add(n[k]); // own fields only: every node inherits some 900 chainable functions, and for...in walks them all. Reference nodes write these per object, so between draws they hold somebody else's value
+       if (n.isMaterialReferenceNode) this.refs.push(n);
+     }
+     for (const g of ro.getBindings()) for (const b of g.bindings) {

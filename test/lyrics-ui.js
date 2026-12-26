@@ -1,0 +1,8 @@
+// The whole interface of test/ui.js with the lyrics strip in it. Page of lyrics shots:  &kind=rap|slow|none|wait
+import './ui.js'; import { LYRICS } from '../src/ui/lyrics/index.js'; import { SHEET } from '../src/lyrics/sheet.js';
+const kind = new URLSearchParams(location.search).get('kind') || 'slow', TEXT = { // made up here, so nobody's lyrics are in the project
+  slow: ['Somebody left the lights on in the vault', 'And the rain keeps knocking on the door', 'We were never good at saying sorry', 'So we turned it up a little more'],
+  rap: ['Walk in with a crooked grin and a borrowed coat', 'pockets full of matches and a ransom note', 'ninety on the dial while the needles float', 'told the whole city we were sinking the boat', 'yeah we rob the encore then we rob the vote'] }[kind] || [], each = kind === 'rap' ? .17 : .46;
+const lines = []; let t = 5; for (let n = 0; n < 14 && TEXT.length; n++) { const W = TEXT[n % TEXT.length].split(' ').map(text => { const len = each * (.55 + text.length * .11), w = { t, end: t + len * .92, text }; t += len; return w; }); lines.push({ t: W[0].t, end: W.at(-1).end, words: W }); t += kind === 'rap' ? .12 : .8; if (n === 5) t += 9; }
+const { app, ui } = window, sheet = kind === 'wait' ? null : { v: SHEET, source: 'heard', lang: 'en', lines }; app.settings.set('lyrics', new URLSearchParams(location.search).get('lyrics') !== '0'); app.lyrics = { get: async () => sheet, stop() { }, next: async () => null, finder: { ready: async () => true } };
+document.head.append(Object.assign(document.createElement('style'), { textContent: LYRICS.css })); ui.ctx.plugins.push(LYRICS); LYRICS.mount(ui.ctx);

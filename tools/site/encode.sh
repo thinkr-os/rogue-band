@@ -1,0 +1,19 @@
+#!/bin/bash
+# Turns what capture.mjs filmed (sixty pictures a second) into the clips of the download page.   bash tools/site/encode.sh [scene …]
+# The end of each clip fades into its beginning, picture and sound, so the loop has no jump.
+set -e; cd "$(dirname "$0")/../.."; IN=test/out/site; OUT=site/media; mkdir -p "$OUT"
+clip() { # scene width quality fade
+  local s=$1 w=$2 q=$3 x=$4 n len snd=() map=() af=""; n=$(ls "$IN/$s"/*.jpg | wc -l); len=$(awk "BEGIN{print $n/60-$x}")
+  local vf="[0:v]scale=$w:-2:flags=lanczos,format=yuv420p,split[a][b];[a]trim=start=$x,setpts=PTS-STARTPTS[a];[b]trim=end=$x,setpts=PTS-STARTPTS[b];[a][b]xfade=duration=$x:offset=$(awk "BEGIN{print $len-$x}"),format=yuv420p[v]"
+  if [ -f "$IN/$s/song.wav" ]; then snd=(-ss "$(cat "$IN/$s/from.txt")" -t "$(awk "BEGIN{print $n/60}")" -i "$IN/$s/song.wav"); map=(-map "[s]" -c:a aac -b:a 160k); af=";[1:a]asplit[c][d];[c]atrim=start=$x,asetpts=PTS-STARTPTS[c];[d]atrim=end=$x,asetpts=PTS-STARTPTS[d];[c][d]acrossfade=d=$x[s]"; fi
+  ffmpeg -hide_banner -loglevel error -y -framerate 60 -i "$IN/$s/%05d.jpg" "${snd[@]}" -filter_complex "$vf$af" -map "[v]" "${map[@]}" -r 60 -c:v libx264 -crf "$q" -preset slow -profile:v high -movflags +faststart "$OUT/$s.mp4"
+  ffmpeg -hide_banner -loglevel error -y -i "$OUT/$s.mp4" -frames:v 1 -c:v libwebp -quality 78 "$OUT/$s.webp"
+}
+for s in ${@:-hero guitar sing drums}; do case $s in
+  hero) clip hero 1600 27 0.6;;
+  guitar) clip guitar 1600 29 0.4;;
+  drums) clip drums 1280 30 0.4;;
+  *) clip "$s" 1280 27 0.4;;
+esac; done
+[ ! -f "$IN/heist.png" ] || ffmpeg -hide_banner -loglevel error -y -i "$IN/heist.png" -c:v libwebp -quality 80 "$OUT/heist.webp"
+ls -la "$OUT"

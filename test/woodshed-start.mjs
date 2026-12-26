@@ -1,0 +1,11 @@
+// How long from the button to the first sound: one kind at a time, alone. node test/woodshed-start.mjs [kind,kind...]   Build test/out/woodshed/page.html first (see woodshed-live.mjs).
+import { launch, fileUrl } from '../tools/shot.mjs';
+let left = 80; const { browser, page, logs } = await launch({ size: [300, 200], args: ['--use-fake-device-for-media-stream'] }), kill = setInterval(() => { if (--left > 0) return; console.log('TIMEOUT'); browser.close().finally(() => process.exit(2)); }, 1000);
+await page.goto(fileUrl('test/out/woodshed/page.html')); await page.waitForFunction(() => window.W && document.title === 'ready');
+await page.evaluate(async () => { const ids = await W.boot(); W.audio.setVolume?.(0); W.ids = ids; await W.songs(ids.slice(0, 2), {}); });
+for (const kind of (process.argv[2] || 'set,echo,song').split(',')) for (let k = 0; k < 2; k++) console.log(kind, k ? 'again ' : 'first ', JSON.stringify(await page.evaluate(async (kind) => {
+  const T = W.trainer, t0 = performance.now(), at = (x) => x == null ? null : Math.round(x - t0), go = await T.start({ kind, minutes: 5, difficulty: 'hard', ...(kind === 'song' ? { songId: W.ids[0] } : {}) }), ready = performance.now(), A = W.audio, an = A.ctx.createAnalyser(), buf = new Float32Array(2048); an.fftSize = 2048; A.liveInput.connect(an);
+  let moved = null, sound = null, zero = null, from = go.clock.songTime; while (performance.now() - t0 < 15000 && !(sound && zero)) { await new Promise(r => setTimeout(r, 8)); T.tick(); const t = go.clock.songTime, n = performance.now(); if (moved == null && t > from + .001) moved = n; if (zero == null && t >= 0) zero = n; an.getFloatTimeDomainData(buf); if (!sound && buf.some(x => Math.abs(x) > .004)) sound = n; }
+  const info = await T.player.inspect(); A.liveInput.disconnect(an); const r = { ready: at(ready), clockStartsAt: +from.toFixed(2), clockMoves: at(moved), firstSound: at(sound), zero: at(zero), firstNote: go.chart.notes[0] && +go.chart.notes[0].t.toFixed(2), parts: go.chart.riffs.slice(0, 2).map(r => [r.kind, +r.t.toFixed(2)]), render: info.ms }; T.stop(); await new Promise(r => setTimeout(r, 400)); return r;
+}, kind)));
+console.log(logs.filter(l => /error/.test(l)).slice(0, 5).join('\n') || 'no errors'); clearInterval(kill); await browser.close();

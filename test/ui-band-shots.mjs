@@ -1,0 +1,12 @@
+// node test/ui-band-shots.mjs 1720x720 "name?query" "name2?query::js to run before the picture" ...   → test/out/band/ui/<name>-<w>.png
+// Chrome gets a fake camera and a fake microphone, and the page never asks for either: no real device can be opened.
+import fs from 'node:fs'; import { launch, fileUrl } from '../tools/shot.mjs';
+const [size, ...jobs] = process.argv.slice(2), wh = size.split('x').map(Number); fs.mkdirSync('test/out/band/ui', { recursive: true });
+const { browser, ctx } = await launch({ size: wh, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio'] }), seen = new Set(), clean = await ctx.addInitScript(() => { try { localStorage.clear(); } catch { } }) /* nothing one picture saved reaches the next */, kill = setTimeout(() => { console.log('TIMEOUT'); process.exit(2); }, +(process.env.KILL || 900000));
+const one = async (j) => {
+  const at = j.indexOf('::'), spec = at < 0 ? j : j.slice(0, at), js = at < 0 ? '' : j.slice(at + 2), i = spec.indexOf('?'), name = i < 0 ? spec : spec.slice(0, i), query = i < 0 ? '?screen=' + spec : spec.slice(i), page = await ctx.newPage(), log = []; await page.setViewportSize({ width: wh[0], height: wh[1] });
+  page.on('console', m => { if (m.type() !== 'log' && m.type() !== 'info') log.push(`[${m.type()}] ${m.text()}`); }); page.on('pageerror', e => log.push('[pageerror] ' + (e.stack || e.message).split('\n').slice(0, 5).join(' < ')));
+  try { const T0 = Date.now(); await page.goto(fileUrl((process.env.PAGE || 'test/out/ui-band.html') + query)); await page.waitForFunction('window.ready', null, { timeout: 25000 }); await page.waitForTimeout(js ? 300 : 1800); if (js) { const r = await page.evaluate(`(async()=>{const shot=()=>{},wait=(ms)=>new Promise(r=>setTimeout(r,ms)),until=async(f,ms=20000)=>{const t=performance.now();while(!f()&&performance.now()-t<ms)await wait(20);return !!f()};${js}})()`); if (r !== undefined && r !== null) console.log(name, typeof r === 'string' ? r : JSON.stringify(r)); } await page.screenshot({ path: `test/out/band/ui/${name}-${wh[0]}.png` }); } catch (e) { log.push('ERR ' + e.message.split('\n')[0]); }
+  for (const l of new Set(log)) if (!seen.has(l)) { seen.add(l); console.log(name, l.slice(0, 900)); } await page.close();
+};
+for (let i = 0; i < jobs.length; i += +(process.env.AT || 3)) await Promise.all(jobs.slice(i, i + +(process.env.AT || 3)).map(one)); clearTimeout(kill); await browser.close(); console.log('done', jobs.length);

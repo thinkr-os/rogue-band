@@ -1,0 +1,61 @@
+diff --git a/src/render/characters/kit/finish.js b/src/render/characters/kit/finish.js
+index 47cb7a7..638c517 100644
+--- a/src/render/characters/kit/finish.js
++++ b/src/render/characters/kit/finish.js
+@@ -32,7 +32,7 @@ function bronze(x) {
+   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(18,12,10,.88)'; x.font = `900 58px ${F}`; arc(x, 168, 0, 'MALICE'); x.font = `400 17px ${F}`; arc(x, 126, 0, 'BEATEN BY HAND'); x.font = `900 30px ${F}`; arc(x, 178, PI, 'NO REFUNDS');
+ }
+ export function kitArt() {
+-  const c = document.createElement('canvas'); c.width = 1536; c.height = 1024; const x = c.getContext('2d'); for (const [px, py, s, f] of [[0, 0, 2, emblem], [1024, 0, 1, batter], [1024, 512, 1, bronze]]) { x.save(); x.translate(px, py); x.beginPath(); x.rect(0, 0, 512 * s, 512 * s); x.clip(); x.scale(s, s); f(x); x.restore(); }
++  const c = document.createElement('canvas'); c.width = 1536; c.height = 1024; const x = c.getContext('2d', { willReadFrequently: true }); for (const [px, py, s, f] of [[0, 0, 2, emblem], [1024, 0, 1, batter], [1024, 512, 1, bronze]]) { x.save(); x.translate(px, py); x.beginPath(); x.rect(0, 0, 512 * s, 512 * s); x.clip(); x.scale(s, s); f(x); x.restore(); }
+   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.name = 'kit art'; return t;
+ }
+ 
+diff --git a/src/render/venues/fx/wall.js b/src/render/venues/fx/wall.js
+index 7f32a68..605e34c 100644
+--- a/src/render/venues/fx/wall.js
++++ b/src/render/venues/fx/wall.js
+@@ -8,7 +8,7 @@ export const WORDS = ['NO HEROES', 'VILLAIN', 'LOUDER', 'TAKE IT ALL', 'BOW DOWN
+ let art = null;
+ /** Stencil lettering + emblem sheet: left half 8 word rows, right half the mark. */
+ function artTexture() {
+-  if (art) return art; const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
++  if (art) return art; const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+   WORDS.forEach((w, i) => { c.save(); c.translate(512, i * 128 + 68); c.font = '900 118px Impact, "Haettenschweiler", "Arial Narrow", sans-serif'; const m = c.measureText(w).width; c.scale(Math.min(1.9, 990 / m), 1); c.fillText(w, 0, 0); c.restore(); c.fillStyle = '#000'; for (let k = 0; k < 14; k++) c.fillRect(k * 76 + 30 + (i * 23) % 40, i * 128, 5, 128); c.fillRect(0, i * 128 + 60, 1024, 5); c.fillStyle = '#fff'; });
+   c.save(); c.translate(1536, 540); hornsPath(c, 450); c.fill(); c.fillStyle = '#000'; hornsEyes(c, 450); c.fillRect(-7, -330, 14, 300); c.restore();
+   art = new THREE.CanvasTexture(cv); art.colorSpace = THREE.NoColorSpace; art.generateMipmaps = true; art.minFilter = THREE.LinearMipmapLinearFilter; art.anisotropy = 4; art.name = 'venue.wallArt'; return art;
+diff --git a/src/render/venues/glass.js b/src/render/venues/glass.js
+index a4cf69c..bffe142 100644
+--- a/src/render/venues/glass.js
++++ b/src/render/venues/glass.js
+@@ -7,7 +7,7 @@ const RUBY = ['#8f0d12', '#b3161a', '#6d0a12'], BLUE = ['#0d2f8f', '#123fb0', '#
+ const CELL = { a: [0, 0, 340, 1024], b: [340, 0, 340, 1024], c: [680, 0, 344, 1024], rose: [1024, 0, 1024, 1024], grey: [0, 1024, 512, 1024] };
+ let sheet = null;
+ function draw() {
+-  if (sheet) return sheet; const cv = document.createElement('canvas'); cv.width = cv.height = 2048; const c = cv.getContext('2d'), r = rng(1187); c.fillStyle = '#000'; c.fillRect(0, 0, 2048, 2048);
++  if (sheet) return sheet; const cv = document.createElement('canvas'); cv.width = cv.height = 2048; const c = cv.getContext('2d', { willReadFrequently: true }), r = rng(1187); c.fillStyle = '#000'; c.fillRect(0, 0, 2048, 2048);
+   const lead = (w) => { c.strokeStyle = '#000'; c.lineWidth = w; c.stroke(); }, pane = (path, cols, w = 4) => { c.beginPath(); path(); c.closePath(); c.globalAlpha = r() < .03 ? .5 : .78 + .22 * r(); c.fillStyle = r() < .02 ? '#cfd6cf' : r.pick(cols); c.fill(); c.globalAlpha = 1; lead(w); }, poly = (p) => () => p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+   const cell = (n, fn) => { const [x, y, w, h] = CELL[n]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); fn(w, h); c.restore(); };
+   const quarry = (x0, y0, x1, y1, s, cols) => { for (let j = Math.floor(y0 / s); j <= y1 / s; j++) for (let i = Math.floor(x0 / s) - 1; i <= x1 / s; i++) { const x = (i + (j & 1) * .5) * s, y = j * s; pane(poly([[x, y], [x + s / 2, y - s], [x + s, y], [x + s / 2, y + s]]), cols(i, j), 3); } };
+diff --git a/src/render/venues/signage.js b/src/render/venues/signage.js
+index 78fd91b..6b56f50 100644
+--- a/src/render/venues/signage.js
++++ b/src/render/venues/signage.js
+@@ -9,7 +9,7 @@ import { fxTime } from './fx/common.js';
+ const CELL = { noheroes: [0, 0, 1024, 420], ruin: [1024, 0, 1024, 420], villainStrip: [0, 420, 2048, 420], mark: [0, 840, 604, 604], crown: [604, 840, 720, 604], poster1: [1324, 840, 362, 604], poster2: [1686, 840, 362, 604], banner: [0, 1444, 402, 604], banner2: [402, 1444, 402, 604], bannerWide: [804, 1444, 1244, 604] };
+ let sheet = null;
+ function draw() {
+-  if (sheet) return sheet; const S = 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d', { willReadFrequently: false }), r = rng(66); c.clearRect(0, 0, S, S); const F = 'Impact, "Haettenschweiler", "Arial Narrow", sans-serif', cell = (n, fn) => { const [x, y, w, h] = CELL[n]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); fn(w, h); c.restore(); };
++  if (sheet) return sheet; const S = 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d', { willReadFrequently: true }) /* drawn by the main thread: a canvas on the card has to wait until the graphics process has worked off everything the stage has asked of it so far, seconds on the first start */, r = rng(66); c.clearRect(0, 0, S, S); const F = 'Impact, "Haettenschweiler", "Arial Narrow", sans-serif', cell = (n, fn) => { const [x, y, w, h] = CELL[n]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); fn(w, h); c.restore(); };
+   const spray = (x0, y0, x1, y1, n, col) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const a = r() * 6.28, q = Math.pow(r(), 2) * 60; c.globalAlpha = .25 + r() * .5; c.beginPath(); c.arc(x0 + (x1 - x0) * r() + Math.cos(a) * q, y0 + (y1 - y0) * r() + Math.sin(a) * q, .6 + r() * 2.2, 0, 7); c.fill(); } c.globalAlpha = 1; };
+   const drips = (x0, x1, y, n, len, col) => { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * r(), l = len * (.3 + r()); c.lineWidth = 2 + r() * 4; c.globalAlpha = .85; c.beginPath(); c.moveTo(x, y - 20 * r()); c.lineTo(x + (r() - .5) * 3, y + l); c.stroke(); c.beginPath(); c.arc(x, y + l, c.lineWidth * .75, 0, 7); c.fillStyle = col; c.fill(); } c.globalAlpha = 1; };
+   const tag = (txt, w, h, col, size, skew = -.12) => { c.save(); c.translate(w / 2, h * .52); c.transform(1, 0, skew, 1, 0, 0); c.font = `900 ${size}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const m = c.measureText(txt).width; c.scale(Math.min(1.35, (w * .9) / m), 1); c.lineJoin = 'round'; c.shadowColor = col; c.shadowBlur = 16; c.strokeStyle = col; c.lineWidth = 10; c.strokeText(txt, 0, 0); c.shadowBlur = 5; c.fillStyle = col; c.fillText(txt, 0, 0); c.restore(); };
+@@ -46,7 +46,7 @@ export const signTexture = () => draw();
+ export const signCell = (n) => { const [x, y, w, h] = CELL[n]; return [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048]; };
+ /** One-off cloth banner with the night's name on it: hand-painted capitals on black, sagging between its eyelets. */
+ export function textBanner(k, ctx, { p, ry = 0, w, h, text = 'VILLAIN', ink = '#d8ccb0', ground = '#141114' }) {
+-  const H = 256, W = Math.round(H * Math.min(8, w / h)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), r = rng(text.length * 31 + 7); c.fillStyle = ground; c.fillRect(0, 0, W, H); c.font = '900 176px Impact, "Haettenschweiler", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const T = text.toUpperCase(), m = c.measureText(T).width; c.save(); c.translate(W / 2, H * .53); c.scale(Math.min(1.5, W * .84 / m), 1); c.fillStyle = ink; c.fillText(T, 0, 0); c.restore(); c.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 260; i++) { c.fillStyle = r() < .6 ? 'rgba(20,16,18,.35)' : 'rgba(216,204,176,.12)'; c.fillRect(r() * W, r() * H, 4 + r() * 70, 1 + r() * 3); } c.fillStyle = '#9c140c'; c.fillRect(W * .03, H * .9, W * .94, 8);
++  const H = 256, W = Math.round(H * Math.min(8, w / h)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }), r = rng(text.length * 31 + 7); c.fillStyle = ground; c.fillRect(0, 0, W, H); c.font = '900 176px Impact, "Haettenschweiler", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const T = text.toUpperCase(), m = c.measureText(T).width; c.save(); c.translate(W / 2, H * .53); c.scale(Math.min(1.5, W * .84 / m), 1); c.fillStyle = ink; c.fillText(T, 0, 0); c.restore(); c.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 260; i++) { c.fillStyle = r() < .6 ? 'rgba(20,16,18,.35)' : 'rgba(216,204,176,.12)'; c.fillRect(r() * W, r() * H, 4 + r() * 70, 1 + r() * 3); } c.fillStyle = '#9c140c'; c.fillRect(W * .03, H * .9, W * .94, 8);
+   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mt = new THREE.MeshStandardNodeMaterial({ color: 0x3a3430, roughness: .92, side: THREE.DoubleSide }); mt.name = 'venue.textbanner'; mt.userData.exactUV = true; const n = texture(noise2D(), uv().mul(vec2(w * 2, h * 2))); mt.colorNode = texture(t, uv()).rgb.mul(n.r.mul(.6).add(.55)); k.mats.own.push(mt, t);
+   const cur = k.cur; k.chunk('banner', { cast: true, gi: false }); k.at(...p, ry, () => { k.add(mt, surface(36, 6, (u, v) => [(u - .5) * w, v * h - .1 * Math.sin(u * Math.PI * 4) ** 2 * v, .05 * Math.sin(u * 23) * (1 - v * .5) + .03 * Math.sin(u * 9 + v * 4)])); for (let i = 0; i <= 8; i++) { const x = (i / 8 - .5) * w * .98; k.bar('rope', [x, h - .04, 0], [x + .04, h + .22, -.05], .006, 4); } }); k.cur = cur;
+ }

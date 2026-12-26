@@ -1,0 +1,26 @@
+import { h, svg, fill, text, css } from '../core/dom.js';
+import { emblem } from '../art/illustrations.js';
+import { withGesture } from '../core/gesture.js';
+import { num, plural } from '../core/fmt.js';
+import { ic } from './common.js';
+const STATE = { granted: '', ready: '', prompt: 'locked, unlock it', lost: 'not found, is the disk plugged in?', scanning: 'looking' };
+/** Where the songs come from. Folders are only ever read. */
+export function music(ctx, params = {}) {
+  const { app, S } = ctx, lib = app.library, list = h('div.mu-list'), count = h('div.mu-count.disp'), sub = h('p.mu-sub'), prog = h('div.mu-prog', { hidden: true }, h('div.meter', null, h('i')), h('span.nowrap')), focus = ctx.focus();
+  const run = async (f, ok) => { try { const before = lib.songs.length, r = await f(); const n = r?.added ?? lib.songs.length - before; if (r === null) return; if (r?.aborted) return; ctx.toast(n > 0 ? `${plural(n, 'song')} added.` : ok || 'Nothing new in there.', n > 0 ? 'good' : 'info'); if (n > 0) ctx.sfx('notify'); } catch (e) { if (e.name !== 'AbortError') ctx.toast(e.message, 'error'); } draw(); };
+  const folder = () => withGesture(ctx, 'Pick the folder your music lives in. Subfolders come along by themselves.', () => run(() => lib.pickFolder()));
+  const files = () => withGesture(ctx, 'Pick any songs: MP3, M4A, FLAC, OGG, WAV, or Clone Hero charts.', () => run(() => lib.pickFiles()));
+  const manage = async (f) => { const locked = f.state === 'prompt' || f.state === 'lost', a = await ctx.ask({ title: f.name, options: [locked ? { label: 'Unlock it again', value: 'open' } : { label: 'Look for new songs', value: 'scan' }, { label: 'Remove from the game', value: 'del', note: 'your files stay where they are' }, { label: 'Never mind', value: null }] }); if (a === 'open') withGesture(ctx, 'Chrome wants to hear it from you before it opens that folder again.', () => run(() => lib.reconnect(), 'Unlocked.')); else if (a === 'scan') run(() => lib.rescan(), 'Nothing new.'); else if (a === 'del') { await lib.removeFolder(f.key); ctx.sfx('rip'); draw(); } };
+  const draw = () => {
+    const n = lib.songs.filter(s => s.kind !== 'demo').length, demos = lib.songs.length - n, an = lib.songs.filter(s => s.analyzed).length; text(count, num(n)); text(sub, n ? `${n === 1 ? 'song' : 'songs'} of yours in the crates, ${num(an)} with a part written${demos ? `. The house band knows ${demos} more` : ''}.` : `songs of yours. ${demos ? `The house band knows ${plural(demos, 'number')} if you just want to start.` : 'Add a folder to begin.'}`);
+    const bg = S.get('backgroundAnalysis') !== false; const rows = [{ el: h('div.opt.btn', null, 'Add a folder'), confirm: folder, legend: { confirm: 'Pick a folder' } }, { el: h('div.opt.btn', null, 'Add single songs'), confirm: files, legend: { confirm: 'Pick files' } },
+    ...(lib.folders || []).map(f => ({ el: h('div.opt', null, ic(f.state === 'granted' || !f.state ? 'folder' : 'lock'), h('span.grow.nowrap', null, f.name), h('span.dim', null, STATE[f.state] || plural(f.count || 0, 'song'))), confirm: () => { ctx.sfx('open'); manage(f); }, legend: { confirm: 'Options' } })),
+    { el: h('div.opt', null, ic(bg ? 'check' : 'cross'), h('span.grow', null, 'Write parts in the background'), h('span.dim', null, bg ? 'on, while you are in the menus' : 'off, only when you play')), confirm: () => { S.set('backgroundAnalysis', !bg); app.analyzeInBackground?.(!bg); ctx.sfx('toggle'); draw(); }, legend: { confirm: 'Switch' } },
+    { el: h('div.opt', null, ic('disc'), 'Open the crates'), confirm: () => ctx.go('library'), disabled: () => !lib.songs.length, denied: () => ctx.toast('Empty crates. Add something first.', 'warn'), legend: { confirm: 'Open' } }, params.from ? { el: h('div.opt.btn', { style: 'margin-top:.6rem' }, 'Carry on'), confirm: () => ctx.back(), legend: { confirm: 'Carry on' } } : null].filter(Boolean);
+    const at = focus.index; fill(list, rows.map(r => r.el)); focus.set(rows, at >= 0 ? at : params.from && n ? rows.length - 1 : 0); ctx.relegend();
+  };
+  const progress = (p) => { const busy = p && p.phase !== 'idle' && !(p.total && p.done >= p.total); prog.hidden = !busy; if (!busy) return; css(prog.querySelector('i'), 'transform', `scaleX(${p.total ? (p.done / p.total).toFixed(3) : .5})`); text(prog.querySelector('span'), p.phase === 'scan' ? `Looking around: ${num(p.done)} found${p.current ? `, in ${p.current}` : ''}` : `Reading labels: ${num(p.done)} of ${num(p.total)}. ${p.current || ''}`); };
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 200); }, offs = [lib.on?.('change', later), lib.on?.('folders', later), lib.on?.('progress', progress), app.on('analysis', later)];
+  const el = h('div', null, h('header.head', null, h('h1.misreg', null, 'Your Music'), h('div.sub', null, 'It stays on this PC. Nothing is uploaded, renamed or changed.')), h('div.cols.mu', null, h('div.mu-art.paper.kraft', { style: '--rot:-1.5deg' }, svg(emblem('disc')), h('div.mu-drop.sten', null, 'Or drop songs and folders anywhere on this screen')), h('div.col.grow', null, h('div.mu-top', null, count, sub), list, prog))); draw();
+  return { el, focus, backdrop: 'wall', leave: () => { clearTimeout(t); offs.forEach(f => f?.()); }, legend: () => ({ back: 'Back', move: 'Choose', ...focus.current?.legend }) };
+}
