@@ -10,6 +10,7 @@ The game's own code is under the GNU General Public License, version 3 or later 
 | Body tracker of the drum camera (`src/drums/eyes/net/`), trained further from RTMPose-t (Halpe-26) and changed: new input sizes, a finer head, new joints | OpenMMLab, © 2018-2020 Open-MMLab | Apache 2.0, `licenses/Apache-2.0.txt` |
 | Code for running Hybrid Transformer Demucs (`src/stems/`), written after the reference code | Meta Platforms, Inc. and affiliates | MIT |
 | Code for running Mel-Band RoFormer (`src/stems/`), written after the paper and lucidrains/BS-RoFormer | © 2023 Phil Wang | MIT |
+| React (only on the download page, not in the game) | Meta Platforms, Inc. and affiliates | MIT |
 | Grenze Gotisch, Big Shoulders, Big Shoulders Stencil, Sedgwick Ave Display, Anton (typefaces) | their project authors | SIL Open Font License 1.1, texts beside the font files |
 
 ## What the game's own networks learned from
