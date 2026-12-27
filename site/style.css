@@ -45,7 +45,7 @@ h2 { font: 900 clamp(2.7rem, 1.6rem + 4vw, 4.8rem)/.9 var(--sten); text-transfor
 .live video { width: 100%; height: 100%; object-fit: cover; object-position: 100% 30%; }
 .live::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 10, 12, .88) 0, rgba(11, 10, 12, .6) 38%, rgba(11, 10, 12, 0) 66%), linear-gradient(0deg, var(--ink) 0, rgba(11, 10, 12, .5) 14%, rgba(11, 10, 12, 0) 36%); }
 .hero.on .live { opacity: 1; } .hero.on .stage img { opacity: 0; transition: opacity 1.1s; }
-.calm { position: absolute; right: var(--side); top: clamp(1rem, 3vh, 2rem); background: rgba(11, 10, 12, .72); }
+.calm { position: absolute; right: var(--side); top: clamp(1rem, 3vh, 2rem); } .hero .calm { background: rgba(11, 10, 12, .78); } .hero .calm:hover { background: var(--blood); }
 .bill { position: relative; width: min(100%, var(--wide)); margin: 0 auto; }
 .poster { width: clamp(11rem, min(25vw, 36svh), 21rem); rotate: -2.4deg; animation: slap .32s cubic-bezier(.2, 1.5, .4, 1) both; }
 .poster p { display: flex; justify-content: space-between; font: 900 clamp(.85rem, 1.35vw, 1.2rem)/1 var(--sten); text-transform: uppercase; }
