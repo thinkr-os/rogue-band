@@ -20,5 +20,6 @@ for s in ${@:-hero guitar sing drums back}; do case $s in
   drums) clip drums 1280 30 0.4;;
   *) clip "$s" 1280 27 0.4;;
 esac; done
-[ ! -f "$IN/heist.png" ] || ffmpeg -hide_banner -loglevel error -y -i "$IN/heist.png" -c:v libwebp -quality 80 "$OUT/heist.webp"
+# the still pictures: how each one is taken stands at the top of stills.mjs
+for p in tour skills better cabin lookout pad; do [ ! -f "$IN/$p.png" ] || ffmpeg -hide_banner -loglevel error -y -i "$IN/$p.png" -c:v libwebp -quality 80 "$OUT/$p.webp"; done
 ls -la "$OUT"

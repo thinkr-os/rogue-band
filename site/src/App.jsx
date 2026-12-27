@@ -13,7 +13,8 @@ export function App({ info }) {
       <main>
         <TryIt download={info.download} />
         <Screen />
-        <Heist />
+        <News />
+        <Tour />
         <Story />
         <Get info={info} github={github} />
         <SmallPrint github={github} />
@@ -39,7 +40,7 @@ function Bar({ download, github }) {
   return (
     <nav className={on ? 'bar on' : 'bar'} aria-label="On this page" inert={!on}>
       <a className="disp name" href="#top">Rogue Band</a>
-      <span className="places"><a href="#play">Try it</a><a href="#game">The game</a><a href="#heist">Heist</a><a href="#print">Small print</a><a href={github}>GitHub</a></span>
+      <span className="places"><a href="#play">Try it</a><a href="#game">The game</a><a href="#new">What’s new</a><a href="#tour">Rogue Tour</a><a href="#print">Small print</a><a href={github}>GitHub</a></span>
       <a className="tape" href={download}>Download</a>
     </nav>
   );
@@ -69,7 +70,7 @@ function Title({ info, github }) {
         <h1 className="logo"><span>Rogue</span> <span>Band</span></h1>
       </div>
       <div className="pitch">
-        <p className="lede">Play guitar, drums and vocals to any song you own. Then rob a city with it.</p>
+        <p className="lede">Play guitar, drums and vocals to any song you own. Then take it on tour.</p>
         <p className="doors"><a className="tape big" href={info.download}>Download the game</a><a className="tape bone" href="#play">Try it right here</a></p>
         <p className="fine">Free and open source. Ships with no music: you bring your own. {info.size} MB for Windows and Mac, runs in Chrome or Edge, nothing to install.</p>
         <p className="fine desk">You are on a phone or tablet. The game needs a computer, but you can try it further down.</p>
@@ -81,7 +82,32 @@ function Title({ info, github }) {
   );
 }
 
-function Heist() {
+/** What the last version brought. The first one is the big one. */
+const NEW = [
+  { pic: 'pad', name: 'Air drums that hear you', text: 'The game draws a pair of sticks into your hands, and the red tip is what hits. Hold drumsticks, wooden spoons or nothing at all. A small flick is enough, the drum sounds while your hand still falls, and the kit follows you when you drift.', seen: 'The practice pad: a skull-headed drummer in front of the camera, two drawn sticks with red tips, five round pads and a kick pedal.' },
+  { pic: 'cabin', name: 'The Cabin', text: 'A dock, a boat and a fire at sunset.', seen: 'The band plays beside a wooden cabin with lit windows. Clouds and misty water behind it.' },
+  { pic: 'lookout', name: 'George’s Lookout', text: 'A bench, a railing and a town across the water.', seen: 'The band plays on a green hill above a misty bay with wooded shores.' },
+  { pic: 'skills', name: 'Characters', text: 'Name them, dress them, and grow a skill tree for each.', seen: 'The skill tree of a character called Moira.' },
+  { pic: 'better', name: 'Better Notes', text: 'One button splits your songs into instruments. Another one writes down the words.', seen: 'Two cards in the menu, one for better notes and one for lyrics, each with a button to get it.' },
+];
+
+function News() {
+  return (
+    <section className="news" id="new">
+      <h2>What’s new</h2>
+      <div className="wall">
+        {NEW.map((n) => (
+          <figure key={n.pic}>
+            <img src={`media/${n.pic}.webp`} width="1280" height="720" loading="lazy" alt={n.seen} />
+            <figcaption><h3>{n.name}</h3><p>{n.text}</p></figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Tour() {
   const card = useRef(null);
   const tilt = (e) => {
     if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -89,15 +115,15 @@ function Heist() {
     card.current.style.transform = `perspective(1100px) rotateX(${-y * 9}deg) rotateY(${x * 11}deg) scale(1.015)`;
   };
   return (
-    <section className="heist" id="heist">
+    <section className="heist" id="tour">
       <div className="words">
-        <h2>Heist</h2>
+        <h2>Rogue Tour</h2>
         <p className="mark">The roguelike</p>
-        <p>One run through your own library. Pick a route, hire a crew, and keep your Cover up, because mistakes follow you from song to song. A boss waits at the end of each of three acts. Lose all your Cover and the run is over.</p>
-        <p>There is also a career, battles, a practice room that trains your weak spots, and a band for up to four on one couch.</p>
+        <p>One run through your own library. Pick a route, collect perks, and keep Morale up, because mistakes follow you from song to song. A Headliner waits at the end of each of three acts. Lose all your Morale and the band splits up.</p>
+        <p>There is also a story from nobody to the top of the poster, battles, a practice room that trains your weak spots, and a band for up to four on one couch.</p>
       </div>
       <div className="table" onPointerMove={tilt} onPointerLeave={() => { card.current.style.transform = ''; }}>
-        <img ref={card} src="media/heist.webp" width="1280" height="720" loading="lazy" alt="Choosing the next job in a Heist: three songs with different terms, and the crew's Cover at 100 of 100." />
+        <img ref={card} src="media/tour.webp" width="1280" height="720" loading="lazy" alt="Choosing the next stop on Rogue Tour: three songs with different terms, and the band’s Morale at 100 of 100." />
       </div>
     </section>
   );
@@ -128,7 +154,7 @@ function Get({ info, github }) {
           <li>Download the zip and unpack it.</li>
           <li>Open <b>ROGUE BAND.html</b> in Chrome or Edge.</li>
           <li>Play one of the five demo tunes, or drop in your own songs.</li>
-          <li>To sing, and to get the real guitar and drum parts, open <b>Full band setup.html</b> once. It fetches another {info.extra} MB.</li>
+          <li>To get the real guitar and drum parts, and to sing, open <b>Better Notes</b> in the menu and press the buttons. They fetch another {info.extra} MB, once.</li>
         </ol>
         <a className="tape" href={info.download}>Download, {info.size} MB</a>
         <Checksum info={info} />
@@ -136,7 +162,7 @@ function Get({ info, github }) {
       </div>
       <div className="paper red fork">
         <h2>Fork it</h2>
-        <p>All of the game is open: the ear, the drum camera, the villains, the demo tunes, this page. Take it apart and build your own.</p>
+        <p>All of the game is open: the ear, the drum camera, the rogues, the demo tunes, this page. Take it apart and build your own.</p>
         <pre><code>{clone}</code></pre>
         <p className="row"><Copy text={clone + '\n'} label="Copy" className="tape bone" /> <a className="tape bone" href={github}>Open on GitHub</a></p>
       </div>

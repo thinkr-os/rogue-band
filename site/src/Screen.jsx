@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 const PARTS = [
   { id: 'guitar', name: 'Guitar', w: 1600, h: 900, text: 'Use the plastic guitar from your closet, a new one, or the keyboard. Miss, and the guitar drops out of the song.', seen: 'Notes run down a guitar neck towards five coloured frets while the band plays behind it.' },
   { id: 'sing', name: 'Singing', w: 1280, h: 720, text: 'Any microphone. It finds the tune and the words in your song. Rap is scored on timing, not pitch.', seen: 'Words and glowing pitch lines scroll across the top of the screen above a white-haired singer.' },
-  { id: 'drums', name: 'Drums', w: 1280, h: 720, text: 'No kit needed. Your webcam watches you hit the air, kick pedal and all. Keys work too.', seen: 'Drum notes run down a neck with five round pads in a candlelit cathedral.' },
+  { id: 'drums', name: 'Drums', w: 1280, h: 720, text: 'No kit needed. Your webcam watches you hit the air, kick pedal and all. Hold sticks, spoons or nothing. Keys work too.', seen: 'Drum notes run down a neck with five round pads while the band plays beside a cabin on the water.' },
 ];
 
 /** One big screen. It goes on to the next instrument by itself until somebody chooses. */
