@@ -35,9 +35,9 @@ export class VocalEffects extends Effects {
 /** Contracts a singer can sign, in a singer's words. Anything about lanes, frets and strumming is left out. */
 export const VOCAL_LEFT_OUT = ['mirror', 'shuffle', 'chaos', 'lefty', 'noHopo', 'allTaps', 'doubleNotes', 'openSeason', 'heldHostage', 'heavyHands', 'emptyPockets', 'fadeIn'];
 const words = {
-  hidden: { blurb: 'The words go dark before you have to sing them. Know your lines.' }, overclock: { blurb: 'The song runs a quarter faster. Breathe when you can.' }, slowPoison: { blurb: 'A fifth slower. For learning a song you intend to steal.' },
+  hidden: { blurb: 'The words go dark before you have to sing them. Know your lines.' }, overclock: { blurb: 'The song runs a quarter faster. Breathe when you can.' }, slowPoison: { blurb: 'A fifth slower. For learning a song you intend to make yours.' },
   perfectOnly: { name: 'Pitch Police', blurb: 'Only perfect lines count. Anything else is a miss.' }, noGoods: { blurb: 'Great lines or better. A good one is as bad as a miss.' }, looseStrings: { name: 'Shower Acoustics', blurb: 'Close to the note is close enough. Nobody has to know.' },
-  noNet: { blurb: 'Miss one line and the show is over.' }, vampire: { blurb: 'The meter bleeds all night. Only good lines feed it.' }, glassJaw: { blurb: 'Every missed line hurts twice as much.' }, cleanHands: { blurb: 'No Villainy at all. Humiliating, but it pays.' },
+  noNet: { blurb: 'Miss one line and the show is over.' }, vampire: { blurb: 'The meter bleeds all night. Only good lines feed it.' }, glassJaw: { blurb: 'Every missed line hurts twice as much.' }, cleanHands: { blurb: 'No Rogue meter at all. Humiliating, but it pays.' },
 };
 /** Same ids, prices and icons as MODIFIERS, for menus that show a singer's choices. */
 export const VOCAL_MODIFIERS = Object.fromEntries(Object.values(MODIFIERS).filter(m => !VOCAL_LEFT_OUT.includes(m.id)).map(m => [m.id, Object.freeze({ ...m, ...words[m.id] })]));

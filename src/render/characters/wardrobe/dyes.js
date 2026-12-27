@@ -1,10 +1,10 @@
 // Colours for everybody. Each dye names a colour per role (see ROLE in ../build/mats.js); a role left out keeps the colour it was made in.
 // lame: {on: roles, m metalness, r roughness} weaves metal into the cloth. dirt: more of it than usual.
 export const DYES = {
-  own: { name: 'As Found', text: 'The colour it was when it was stolen.' },
+  own: { name: 'As Found', text: 'The colour it was when it was new.' },
   oxblood: { name: 'Oxblood', text: 'Hides most things.', main: '#480c0f', second: '#1c1311', leather: '#33100d', metal: '#8a5a3c' },
   moss: { name: 'Bog Moss', text: 'Dyed in a real bog, by accident.', main: '#2c3818', second: '#6b5222', leather: '#2c2c16', metal: '#7d7a48' },
-  royal: { name: 'Stolen Royal', text: 'The palace has not noticed yet.', main: '#19245a', second: '#7f6020', leather: '#14183a', metal: '#c39a3e' },
+  royal: { name: 'Battle Royal', text: 'The palace has not noticed yet.', main: '#19245a', second: '#7f6020', leather: '#14183a', metal: '#c39a3e' },
   bone: { name: 'Old Bone', text: 'White, once. So were the teeth.', main: '#8f8267', second: '#3d2a1e', leather: '#6b5f4b', metal: '#9a9082' },
   soot: { name: 'Chimney Soot', text: 'Goes with everything, and then stays on it.', main: '#161619', second: '#56524e', leather: '#101012', metal: '#45444a' },
   mustard: { name: 'Pub Mustard', text: 'Been on the table since 1983.', main: '#7a5a0c', second: '#331d11', leather: '#4a300f', metal: '#8a7344' },
@@ -20,7 +20,7 @@ export const DYES = {
 export const PATTERNS = {
   plain: { name: 'Plain', text: 'Lets the violence speak for itself.' },
   tartan: { name: 'Disputed Tartan', text: 'Three clans have asked for it to be taken off.', ink: ['#5c1410', '#b48a34'] },
-  pinstripe: { name: 'Crooked Pinstripe', text: 'For meetings that end with somebody missing.', ink: ['#a39c8e', '#a39c8e'], gap: .34 },
+  pinstripe: { name: 'Wonky Pinstripe', text: 'For meetings that end with somebody missing.', ink: ['#a39c8e', '#a39c8e'], gap: .34 },
   houndstooth: { name: 'Houndstooth', text: 'The hound wants them back.', ink: ['#8f8574', '#8f8574'], gap: .32 },
   gingham: { name: 'Gingham', text: 'Every picnic so far has ended badly.', ink: ['#938872', '#938872'], gap: .36 },
   argyle: { name: 'Clubhouse Argyle', text: 'Banned from eleven golf clubs, nine of them on sight.', ink: ['#4e1614', '#8f8262'] },

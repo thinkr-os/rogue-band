@@ -1,6 +1,6 @@
 // Puts the sky together: clear air, sun and moon discs, Milky Way, cirrus, cloud map, lightning, horizon haze.
 import * as THREE from 'three/webgpu';
-import { Fn, If, acos, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, dot, exp, float, max, min, mix, normalize, positionWorld, pow, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, acos, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, dot, exp, float, max, min, mix, normalize, positionLocal, pow, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { ATM } from './physics.js';
 import { BETA_R, sunTransmittance, phaseHG } from './lut.js';
 import { sampleGalaxy, moonTexture, milkyWay } from './stars.js';
@@ -77,8 +77,8 @@ export function createSkyModel({ renderer, sky, clouds, u, galaxy = true }) {
   /** fog: Fog, so the horizon dissolves the way the scene does. */
   function createDome(fog) {
     const m = new THREE.NodeMaterial(); m.name = 'Atmosphere / dome'; m.side = THREE.BackSide; m.depthWrite = false; m.depthTest = true; m.fog = false; m.lights = false;
-    const dir = normalize(positionWorld.sub(cameraPosition));
-    m.vertexNode = Fn(() => { const c = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(positionWorld, 1)).toVar(); return vec4(c.xy, c.w, c.w); })();
+    const dir = normalize(positionLocal); // round whichever camera is drawing, so that the one under a mirror has a sky as well
+    m.vertexNode = Fn(() => { const c = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(cameraPosition.add(positionLocal), 1)).toVar(); return vec4(c.xy, c.w, c.w); })();
     m.colorNode = Fn(() => {
       const s = radiance(dir), below = max(0, s.dir.y.negate()).toVar(), land = mix(sky.haze(s.dir), u.ground.add(u.ambient.mul(.05)), smoothstep(.0, .09, below));
       const c = mix(mix(land, u.gloomColor, u.gloom.mul(.85).mul(smoothstep(.12, 0, below))), s.color, s.above).toVar();

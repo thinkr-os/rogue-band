@@ -70,7 +70,7 @@ export class Band extends Ensemble {
   fallen() { let f = null; for (const x of this.people()) if (x.status === 'down' && x.revives > 0 && (f === null || x.downT < f.downT)) f = x; return f; }
   /** Hits are the drummer's, whoever they say they are from. Strums and frets belong to whoever holds that neck; a star button nobody holds is the band's, so anybody's. Without `input` in the line-up, ev.player is the place itself. */
   whose(ev) {
-    const n = ev.player | 0, S = this.seats; if (!S.some(x => x.input !== undefined)) return n; if (ev.type === 'hit') return S.findIndex(x => !x.ai && x.session.drums);
+    const n = ev.player | 0, S = this.seats; if (!S.some(x => x.input !== undefined)) return n; if (ev.type === 'hit' || ev.type === 'settle') return S.findIndex(x => !x.ai && x.session.drums);
     const i = S.findIndex(x => !x.ai && x.input === n); return i >= 0 || ev.type !== 'star' ? i : S.findIndex(x => !x.ai && x.status === 'up');
   }
   hears(i) { return super.hears(i) && !this.frozen && this.seats[i].status !== 'away'; }

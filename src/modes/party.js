@@ -15,7 +15,7 @@ import { plural, num, listing } from './text.js';
  */
 export const HANDICAPS = [
   { level: -2, name: 'Show-off', text: 'Tighter window, misses hurt more, points x0.65', score: .65, mods: { windowMult: .8, rockDrain: 1.4 } },
-  { level: -1, name: 'Handcuffed', text: 'Slightly tighter window, points x0.8', score: .8, mods: { windowMult: .9 } },
+  { level: -1, name: 'Oven Gloves', text: 'Slightly tighter window, points x0.8', score: .8, mods: { windowMult: .9 } },
   { level: 0, name: 'Even', text: 'No help, no excuses', score: 1, mods: {} },
   { level: 1, name: 'A little help', text: 'Wider window, softer misses, points x1.35', score: 1.35, mods: { windowMult: 1.15, rockDrain: .7, forgive: 2 } },
   { level: 2, name: 'First time holding one', text: 'Much wider window, cannot really fail, points x1.9', score: 1.9, mods: { windowMult: 1.35, rockDrain: .4, forgive: 5, secondLife: 3, startStreak: 10 } },

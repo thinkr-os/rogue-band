@@ -4,7 +4,7 @@ from .player import Player
 from .motion import Motion
 from .camera import Camera, track, NOISE
 from .groove import Groove, DRUMMERS, SNARE, HAT, TOM, CRASH, FLOOR, KICK
-from . import idle, patterns, mocap
+from . import idle, patterns, mocap, tip
 
 JOINTS = ['nose', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'toeL', 'toeR']
 LANES = ['snare', 'hat', 'tom', 'crash', 'floor', 'kick']
@@ -92,14 +92,17 @@ class Sim:
             sec.append((k, float(t), float(t1))); t = t1; i += 1
         return Clip(player, m, seconds, sec, src)
 
-    def frames(s, clip, cam=None, rng=None, noise=NOISE, t0=0., t1=None):
-        """The clip as the game's frames: dict t (seconds), dt, w, h, kp (T,17,3) as in docs/DRUMS.md, true (T,17,2) without the tracker's mistakes, move (T,3) how the camera moved since the picture before (Camera.motion), src (picture index)."""
+    def frames(s, clip, cam=None, rng=None, noise=NOISE, t0=0., t1=None, seen=None):
+        """The clip as the game's frames: dict t (seconds), dt, w, h, kp (T,17,3) as in docs/DRUMS.md, true (T,17,2) without the tracker's mistakes, tip (T,2,3) the tips of the sticks (sureness 0: none seen; seen: force it), move (T,3) how the camera moved since the picture before (Camera.motion), src (picture index)."""
         rng = rng or np.random.default_rng(clip.player.seed + 1); cam = cam or Camera(rng, clip.player, moving=s.move); cam.moving and cam.track is None and cam.follow(clip, rng, clip.seconds); tm, st, src = cam.clock(rng, t0, clip.seconds if t1 is None else t1); T = len(tm); e = cam.exposure * .36
         te = np.concatenate([tm - e, tm, tm + e]); J = clip.joints(te); q, z = cam.project(J, te, np.tile(tm, 3)); q = q.reshape(3, T, 17, 2); z = z.reshape(3, T, 17)
         roll = cam.rolling * (q[1, :, :, 1:2] - .5); v = (q[2] - q[0]) / (2 * e); mean = q.mean(0) + v * roll      # rolling shutter: lower rows are read later
         kp = track(rng, cam, mean, v * cam.exposure, z[1], noise) if noise else np.concatenate([mean, np.ones((T, 17, 1))], 2).astype('f4')
-        if len(src) and (src != np.arange(T)).any(): kp = kp[src]
-        return dict(t=st, dt=np.diff(st, prepend=st[0] - 1 / cam.fps), w=round(720 * cam.aspect), h=720, kp=kp, true=q[1].astype('f4'), move=cam.motion(tm).astype('f4'), src=src, cam=cam)
+        sticks = np.zeros((T, 2, 3), 'f4'); X = tip.of(clip, te)      # the tips of the sticks as the eyes see them; for some players they never find them
+        if X is not None and noise and (seen if seen is not None else rng.random() < tip.NOISE['seen']):
+            u = cam.project(X, te, np.tile(tm, 3))[0].reshape(3, T, 2, 2); w = (u[2] - u[0]) / (2 * e); m = u.mean(0) + w * cam.rolling * (u[1, :, :, 1:2] - .5); body = float(np.median(np.linalg.norm((mean[:, 1] + mean[:, 2] - mean[:, 9] - mean[:, 10]) / 2, axis=1))) + 1e-3; sticks = tip.track(rng, cam, m, w * cam.exposure, mean[:, 7:9], body)
+        if len(src) and (src != np.arange(T)).any(): kp = kp[src]; sticks = sticks[src]
+        return dict(t=st, dt=np.diff(st, prepend=st[0] - 1 / cam.fps), w=round(720 * cam.aspect), h=720, kp=kp, tip=sticks, true=q[1].astype('f4'), move=cam.motion(tm).astype('f4'), src=src, cam=cam)
 
     def batch(s, n, seconds=8., fps=None, noise=NOISE, view=None, kinds=None, moving=None, **force):
         """n clips, padded to one length. moving: None = the share given to Sim, True, False. kp (n,T,17,3) f4, t (n,T) f8 seconds, dt, mask (n,T); hits, taps, gestures: one list per clip; meta: player and camera facts."""

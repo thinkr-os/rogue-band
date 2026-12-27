@@ -11,14 +11,14 @@ const setShelf = (X, v) => !v.sets?.length || !X.equipSet ? [] : [{ kind: 'set',
 /** The way into the wardrobe: a shelf with the seven of them on it. Every line opens the screen `wardrobe` on somebody. */
 const closetShelf = (X, W) => { if (!W) return []; const all = CAST.map(c => W.view(c.id)), pieces = all.map(v => v.rails.flatMap(r => r.items)), own = new Map(pieces.flat().map(i => [i.id, i.state === 'owned' || i.state === 'equipped'])); return [{ kind: 'wardrobe', name: 'Wardrobe', text: 'Clothes for all seven.', owned: [...own.values()].filter(Boolean).length, of: own.size, fresh: pieces.flat().some(i => i.fresh), items: all.map(v => { const it = X.item(`villain:${v.who}`); return { id: `closet:${v.who}`, kind: 'closet', key: v.who, name: v.name, text: it.text, state: 'owned', owned: v.owned, total: v.total, fresh: v.rails.some(r => r.items.some(i => i.fresh && i.id.includes('.'))), set: null }; }) }]; };
 /**
- * The Black Market. The right half is a hole for the 3D view: every focused item is announced as ui event 'preview' {kind, key, id} (null when leaving).
+ * The Gear Shop. The right half is a hole for the 3D view: every focused item is announced as ui event 'preview' {kind, key, id} (null when leaving).
  * If the app has `previewLook(item|null)` and it returns true, the engine draws the item in ui.viewport and the printed version stays away.
  */
 export function shop(ctx) {
-  const X = ctx.x.shop, app = ctx.app; if (!X) return { el: h('div', null, h('div.center.grow', null, h('div.disp', { style: 'font-size:5.4rem' }, 'Shutters down'), h('p', { style: 'font-size:2rem' }, 'The market is closed in this build.'))), legend: () => ({ back: 'Back' }) };
+  const X = ctx.x.shop, app = ctx.app; if (!X) return { el: h('div', null, h('div.center.grow', null, h('div.disp', { style: 'font-size:5.4rem' }, 'Shutters down'), h('p', { style: 'font-size:2rem' }, 'The shop is closed in this build.'))), legend: () => ({ back: 'Back' }) };
   const stock = () => { const w = X.view(); w.shelves = [...w.shelves, ...setShelf(X, w), ...closetShelf(X, ctx.x.closet)]; return w; }; let v = stock(), art = null; MEM.shelf = Math.min(MEM.shelf, v.shelves.length - 1); const tabs = h('div.sh-tabs'), list = h('div.scroll.sh-list'), blurb = h('div.sh-blurb.mark'), hole = h('div.sh-hole'), art2 = h('div.sh-art'), name = h('div.sh-name.disp.misreg'), what = h('p.sh-what'), deal = h('div.sh-deal'), purseEl = purse(ctx), tip = h('div.sub');
   const focus = ctx.focus({ scroller: list, onChange: (it, i) => { MEM.at[v.shelves[MEM.shelf].kind] = i; show(it.item); } });
-  const print = (kind, key, title) => fill(art2, h('div.paper.slap', { class: kind === 'villain' ? 'kraft' : kind === 'board' || kind === 'flames' ? 'ink' : '', style: '--rot:1.3deg' }, kind === 'villain' ? h('div.sh-wanted.disp', null, 'Wanted') : null, svg(kind === 'villain' ? wearArt(key, safe(() => ctx.x.closet.wearing(key), {})) : goodsArt(kind, key)), title || null, h('i.scrap', { style: 'top:-2.1rem;left:40%;transform:rotate(-3deg)' })));
+  const print = (kind, key, title) => fill(art2, h('div.paper.slap', { class: kind === 'villain' ? 'kraft' : kind === 'board' || kind === 'flames' ? 'ink' : '', style: '--rot:1.3deg' }, kind === 'villain' ? h('div.sh-wanted.disp', null, 'Tonight') : null, svg(kind === 'villain' ? wearArt(key, safe(() => ctx.x.closet.wearing(key), {})) : goodsArt(kind, key)), title || null, h('i.scrap', { style: 'top:-2.1rem;left:40%;transform:rotate(-3deg)' })));
   const showSet = (s) => {
     const [guitar, ...rest] = s.pieces, real = !!safe(() => app.previewLook?.({ kind: 'guitar', key: guitar.key, id: guitar.id })); ctx.ui.emit('preview', { kind: 'guitar', key: guitar.key, id: guitar.id, set: s.id }); toggle(el, 'real', real);
     if (!real && art !== s.id) { art = s.id; print('guitar', guitar.key, h('div.sh-trio', null, rest.map(p => h('div', null, svg(goodsArt(p.kind, p.key)))))); }
@@ -42,7 +42,7 @@ export function shop(ctx) {
     if (i.state === 'equipped') { ctx.sfx('deny'); ctx.toast('Already on.'); return; } if (i.state === 'locked') { ctx.sfx('deny'); ctx.toast(i.lockText || 'Not for sale.', 'warn'); return; }
     if (i.state === 'owned') { const r = X.equip(i.id); ctx.sfx(r.ok ? 'equip' : 'deny'); if (!r.ok) ctx.toast(r.text, 'warn'); return draw(); }
     if (i.state === 'poor') { ctx.sfx('deny'); ctx.toast(`${i.priceText} for that. You are $${i.need.toLocaleString('en-US')} short.`, 'warn'); return; }
-    ctx.ask({ title: i.name, text: `${i.priceText}, no receipt. You have ${v.cashText}.`, options: [{ label: 'Take it', value: true }, { label: 'Put it back', value: false }], cancel: false }).then(ok => { if (!ok) return; const r = X.buy(i.id); if (!r.ok) { ctx.sfx('deny'); return ctx.toast(r.text, 'warn'); } ctx.sfx('buy'); X.equip(i.id); draw(); ctx.toast(r.text || `${i.name}. Suits you.`, 'cash'); });
+    ctx.ask({ title: i.name, text: `${i.priceText}, no refunds. You have ${v.cashText}.`, options: [{ label: 'Take it', value: true }, { label: 'Put it back', value: false }], cancel: false }).then(ok => { if (!ok) return; const r = X.buy(i.id); if (!r.ok) { ctx.sfx('deny'); return ctx.toast(r.text, 'warn'); } ctx.sfx('buy'); X.equip(i.id); draw(); ctx.toast(r.text || `${i.name}. Suits you.`, 'cash'); });
   };
   const draw = () => {
     v = stock(); text(tip, v.tip); const s = v.shelves[MEM.shelf]; fill(tabs, v.shelves.map((x, i) => { const e = h('span.sh-tab.sten', { class: i === MEM.shelf ? 'on' : '' }, x.name, x.fresh ? h('i.new') : null); e.addEventListener('click', () => shelf(i)); return e; })); text(blurb, `${s.text} ${s.owned} of ${s.of || s.items.length} yours.`);
@@ -50,7 +50,7 @@ export function shop(ctx) {
     fill(list, items.map(i => i.el)); const at = MEM.at[s.kind] ?? Math.max(0, s.items.findIndex(i => i.state === 'equipped')); focus.set(items, at); if (s.kind !== 'wardrobe') X.markSeen(s.kind);
   };
   const shelf = (i) => { MEM.shelf = (i + v.shelves.length) % v.shelves.length; ctx.sfx('open'); draw(); };
-  const el = h('div', null, h('header.head', null, h('h1.misreg', null, 'Black Market'), tip, h('div.grow'), purseEl), tabs, h('div.cols.sh', null, h('div.col.sh-left', null, blurb, list), h('div.sh-right', null, hole, art2, h('div.sh-card', null, name, what, deal))));
+  const el = h('div', null, h('header.head', null, h('h1.misreg', null, 'Gear Shop'), tip, h('div.grow'), purseEl), tabs, h('div.cols.sh', null, h('div.col.sh-left', null, blurb, list), h('div.sh-right', null, hole, art2, h('div.sh-card', null, name, what, deal))));
   draw();
   return { el, focus, viewport: hole, get backdrop() { return app.engine && app.previewLook ? 'scrim' : 'wall'; }, legend: () => ({ back: 'Back', move: 'Goods', alt1: 'Previous shelf', alt2: 'Next shelf', ...focus.current?.legend }), leave: () => { ctx.ui.emit('preview', null); safe(() => app.previewLook?.(null)); purseEl?._off?.(); },
     nav: (d) => { if (d === 'alt1' || d === 'left') { shelf(MEM.shelf - 1); return true; } if (d === 'alt2' || d === 'right') { shelf(MEM.shelf + 1); return true; } return false; } };

@@ -22,9 +22,9 @@ export function payout({ r, difficulty, door = null, beatBest = false, repeats =
     add('door', door?.label || 'Busking', door ? door.amount : BASE * L);
     const per = door ? door.amount * .09 : STAR * L; if (r.stars) add('stars', `${r.stars} star${r.stars > 1 ? 's' : ''}`, per * r.stars * (1 + r.stars * .06));
     if (r.bestStreak >= 50) add('streak', `Streak of ${r.bestStreak}`, Math.min(120, 8 * Math.sqrt(r.bestStreak)));
-    if (r.fc) add('fc', 'Full combo. Not one witness', (door ? door.amount * .4 : 90) + 60); else if (r.percent >= 95) add('clean', 'Almost suspiciously clean', 35);
+    if (r.fc) add('fc', 'Full combo. Not one dry eye', (door ? door.amount * .4 : 90) + 60); else if (r.percent >= 95) add('clean', 'Almost suspiciously clean', 35);
     const sub = lines.reduce((s, l) => s + l.amount, 0), dm = DIFF_PAY[difficulty] ?? 1; if (dm !== 1) add('difficulty', `${DIFF_NAME[difficulty]} ${dm > 1 ? 'bonus' : 'discount'}`, sub * (dm - 1));
-    const cb = contractBonus(r.modifiers); if (cb > 0) add('contracts', 'Contract money', sub * dm * cb * 1.2);
+    const cb = contractBonus(r.modifiers); if (cb > 0) add('contracts', 'Contract bonus', sub * dm * cb * 1.2);
     if (beatBest) add('best', 'Beat your own record', 45);
   }
   for (const e of extra) add(e.id, e.label, e.amount);
@@ -39,6 +39,6 @@ export function notoriety({ r, difficulty, boss = false, encore = false, firstPl
   const lines = [], add = (label, x) => { const a = Math.round(x); if (a > 0) lines.push({ label, amount: a }); }, L = lengthOf(r.duration), dm = { beginner: .6, easy: .8, medium: 1, hard: 1.25, expert: 1.5 }[difficulty] ?? 1;
   if (r.failed) add('A for audacity', 45 * r.survived + 15);
   else { add('Finished the song', 90 * L * dm); add('Stars', 38 * r.stars * L * dm); if (r.fc) add('Full combo', 150 * dm); if (firstPlay) add('Never played it before', 40); if (encore) add('Encore', 90); }
-  if (boss) add(won ? 'Beat a Hero' : 'Annoyed a Hero', won ? 320 : 60);
+  if (boss) add(won ? 'Beat a Headliner' : 'Annoyed a Headliner', won ? 320 : 60);
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
 }

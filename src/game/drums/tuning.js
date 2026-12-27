@@ -24,7 +24,7 @@ export const DRUM_RULES = {
  * weighs when two notes compete for a hit. bonus: points for a hit that landed on its own pad, per note, only where aim is really measured.
  */
 export const AIM = {
-  loose:  { id: 'loose',  min: .1,  doubt: .05, bonus: 0, name: 'Loose', blurb: 'Close counts. A hit near the pad that is due goes to that pad.' },
+  loose:  { id: 'loose',  min: .005, doubt: .05, bonus: 0, name: 'Loose', blurb: 'Close counts. A hit near the pad that is due goes to that pad.' },
   normal: { id: 'normal', min: .28, doubt: .05, bonus: 3, name: 'Normal', blurb: 'Helps with real doubt only. A clean hit pays 6% extra.' },
   strict: { id: 'strict', min: 2,   doubt: 0,   bonus: 6, name: 'Strict', blurb: 'The pad you hit is the pad you get. A clean hit pays 12% extra.' },
 };

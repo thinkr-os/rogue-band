@@ -5,7 +5,7 @@ import { Watch } from './watch.js';
 /**
  * Camera frames → joints. Reads the camera's frames itself (the stream is handed over once), always takes the newest and lets older ones go, and says when each was taken.
  * in:  {type:'start', flip, origin} · {type:'camera', readable} · {type:'frame', frame, at} (browsers without MediaStreamTrackProcessor) · {type:'flip', flip} · start carries ports, one per helper thread
- * out: {type:'ready', ms} · {type:'frame', t, dt, w, h, kp, ok, seen, watch, ms, age} · {type:'end'} · {type:'error', message}
+ * out: {type:'ready', ms} · {type:'frame', t, dt, w, h, kp, ok, move, tip, seen, watch, ms, age} · {type:'end'} · {type:'error', message}
  */
 let tr = null, reader = null, shift = 0, off = null, lastT = -1, others = 0, asked = 0; const watch = new Watch(), GW = 48, GH = 27, grid = new Uint8Array(GW * GH), seen = { hands: 0, knees: 0, feet: 0 };
 class Helper {
@@ -31,9 +31,9 @@ async function look(frame, given) {
   const t0 = performance.now(), t = given ?? when(frame); let fmt = frame.format; const r = frame.visibleRect, w = r.width & ~1, h = r.height & ~1, o = { rect: { x: r.x, y: r.y, width: w, height: h } };
   if (fmt === 'I420A') fmt = 'I420'; if (fmt !== 'I420' && fmt !== 'NV12') { fmt = 'RGBA'; o.format = 'RGBA'; o.colorSpace = 'srgb'; }
   const m = tr.hold(fmt, w, h), cs = frame.colorSpace; o.layout = m.layout; try { await frame.copyTo(m.view, o); } finally { frame.close(); }
-  tr.colours(fmt === 'RGBA' || !!cs?.fullRange, cs?.matrix === 'bt709'); glance(m, fmt, w, h); const f = await tr.pushFast(t), kp = f.kp.slice(), move = f.move.slice(); watch.see(grid, t); watch.sway(move[0] || move[1] || move[2], f.dt);
+  tr.colours(fmt === 'RGBA' || !!cs?.fullRange, cs?.matrix === 'bt709'); glance(m, fmt, w, h); const f = await tr.pushFast(t), kp = f.kp.slice(), move = f.move.slice(), tip = f.tip.slice(); watch.see(grid, t); watch.sway(move[0] || move[1] || move[2], f.dt);
   const c = (...j) => { let s = 1; for (const i of j) s = Math.min(s, kp[i * 3 + 2]); return s; }, g = (k, v) => { seen[k] += (v - seen[k]) * (1 - Math.exp(-Math.max(5, f.dt || 33) / 500)); }; if (f.ok) { g('hands', (c(5) + c(6)) / 2); g('knees', c(11, 12)); g('feet', Math.max(c(13, 15), c(14, 16))); }
-  const now = performance.now(); postMessage({ type: 'frame', t, dt: lastT < 0 ? 0 : t - lastT, w, h, kp, ok: f.ok, move, seen: { ...seen }, others, watch: { mean: watch.mean, spread: watch.spread, change: watch.change, still: watch.still, same: watch.same, fps: watch.fps, moved: watch.moved }, ms: now - t0, age: now + shift - t }, [kp.buffer, move.buffer]); lastT = t;
+  const now = performance.now(); postMessage({ type: 'frame', t, dt: lastT < 0 ? 0 : t - lastT, w, h, kp, ok: f.ok, move, tip, seen: { ...seen }, others, watch: { mean: watch.mean, spread: watch.spread, change: watch.change, still: watch.still, same: watch.same, fps: watch.fps, moved: watch.moved }, ms: now - t0, age: now + shift - t }, [kp.buffer, move.buffer, tip.buffer]); lastT = t;
   if (f.ok && t - asked > 2500 && now - t0 < 18) { asked = t; others += (tr.others() - others) * .4; }                                                                       // a spare moment: is somebody else there?
 }
 async function drink(readable) {

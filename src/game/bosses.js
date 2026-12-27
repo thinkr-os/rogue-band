@@ -23,7 +23,7 @@ export const BOSSES = [
   { id: 'grace', name: 'Grace Goodbar', title: 'Voice Of An Angel, Face Of A Yoghurt', skill: .62, personality: 'showboat', color: '#f3e3c0',
     bio: 'Eleven backing singers, a wind machine and one very binding endorsement deal. Forgives people professionally.',
     taunts: {
-      intro: ['I forgive you! In advance! For all of it!', 'Choir? Give them the disappointed hum.'], attack: ['Sing it, sisters!', 'This one is brought to you by strawberry flavour!'], playerStreak: ['Even the wicked get a warm-up.'], playerMiss: ['There, there. Zero percent fat, zero percent talent.'],
+      intro: ['I forgive you! In advance! For all of it!', 'Choir? Give them the disappointed hum.'], attack: ['Sing it, sisters!', 'This one is brought to you by strawberry flavour!'], playerStreak: ['Even the support act gets a warm-up.'], playerMiss: ['There, there. Zero percent fat, zero percent talent.'],
       hurt: ['Not the HALO!', 'My sponsors are WATCHING!'], phase: ['Choir! Full robes!'], win: ['Go in peace. Go quickly.'], lose: ['Are you... hiring?'] },
     attacks: [
       { id: 'highc', name: 'The High C', use: 'tinnitus', when: { section: ['chorus', 'drop'] }, cooldown: 28, tell: 1.8, line: 'Aaaaaaaaah!' },
@@ -72,16 +72,16 @@ export const BOSSES = [
       { id: 'transpose', name: 'Transposed', use: 'laneSwap', when: { section: ['verse', 'chorus'] }, cooldown: 30, tell: 1.6, line: 'Again. In another key.' },
       { id: 'composure', name: 'Composure', use: 'venomLeak', when: { starReady: true }, cooldown: 32, tell: 1.5, line: 'Control yourself.' } ],
     weak: { sections: ['breakdown', 'intro'], skill: -.13, push: 1.25, hint: 'Silence makes her think. Press her when it goes quiet.' }, phases: [{ below: .4, skill: .04, cooldown: .8 }, { below: .2, skill: .07, cooldown: .6 }] },
-  { id: 'max', name: 'Max Halcyon', title: 'The Hero (He Trademarked It)', skill: .9, personality: 'clutch', color: '#ffe9a8',
+  { id: 'max', name: 'Max Halcyon', title: 'The Headliner (He Trademarked It)', skill: .9, personality: 'clutch', color: '#ffe9a8',
     bio: 'The jaw. The cape. The key to the city, worn as a necklace. Has saved rock four times and will not stop mentioning it.',
     taunts: {
-      intro: ['Every story needs a villain, friend. That is how they know it is about me.', 'They came to see you fall. I only came to help with the timing.'], attack: ['For the fans!', 'Justice has a rhythm section!'], playerStreak: ['Good. I was worried this would be easy.'], playerMiss: ['Stay down. Nobody has to be a legend. Except me.'],
-      hurt: ['Is that all the darkness you have?', 'You fight dirty. I noticed.'], phase: ['Enough. Everybody: sing it with me!', 'ONE. LAST. CHORUS.'], win: ['Rock is saved. Again. You are welcome.'], lose: ['The cape... was a rental.'] },
+      intro: ['Every headliner needs a support act, friend. That is how they know it is about me.', 'They came to see you fall. I only came to help with the timing.'], attack: ['For the fans!', 'Greatness has a rhythm section!'], playerStreak: ['Good. I was worried this would be easy.'], playerMiss: ['Stay down. Nobody has to be a legend. Except me.'],
+      hurt: ['Is that all the volume you have?', 'You play dirty. I noticed.'], phase: ['Enough. Everybody: sing it with me!', 'ONE. LAST. CHORUS.'], win: ['Rock is saved. Again. You are welcome.'], lose: ['The cape... was a rental.'] },
     attacks: [
       { id: 'anthem', name: 'Anthem', use: 'ampFire', when: { section: ['chorus', 'drop'] }, cooldown: 26, tell: 1.6, line: 'Lighters up, everyone!' },
-      { id: 'justice', name: 'Swift Justice', use: 'whammyBomb', when: { starReady: true }, cooldown: 32, tell: 1.5, line: 'Special delivery for the villain!' },
+      { id: 'justice', name: 'Swift Exit', use: 'whammyBomb', when: { starReady: true }, cooldown: 32, tell: 1.5, line: 'Special delivery for the support act!' },
       { id: 'flaw', name: 'Expose The Flaw', use: 'brokenString', aim: 'weakLane', when: { accuracy: 92 }, cooldown: 40, tell: 1.5, line: 'I have been watching your hands.' },
-      { id: 'landing', name: 'Hero Landing', use: 'earthquake', when: { section: ['solo', 'build'] }, cooldown: 34, tell: 1.6, line: 'Three. Point. LANDING.' },
+      { id: 'landing', name: 'Superstar Landing', use: 'earthquake', when: { section: ['solo', 'build'] }, cooldown: 34, tell: 1.6, line: 'Three. Point. LANDING.' },
       { id: 'finale', name: 'Grand Finale', use: 'difficultyUp', when: { below: .3 }, cooldown: 38, tell: 2, line: 'You wanted my best? Here.' } ],
     weak: { sections: ['verse', 'intro'], skill: -.1, push: 1.22, hint: 'He needs a crisis to wake up. Build the lead early, before he feels threatened.' }, phases: [{ below: .45, skill: .02, cooldown: .85 }, { below: .22, skill: .05, cooldown: .6 }] },
 ];

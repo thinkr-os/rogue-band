@@ -1,25 +1,26 @@
-"""How good is it, through the game's own JavaScript runtime:  python tools/drums/train/eval.py [test30 test60 testpan checked | films:test/out/drums/sim/val1[@folder of the tracks, j]] [--limit shards] [--weights file.js] [--known 0|1] [--move 0|1]
+"""How good is it, through the game's own JavaScript runtime:  python tools/drums/train/eval.py [test30 test60 testpan checked | films:test/out/drums/sim/val1[@folder of the tracks, j]] [--limit shards] [--weights file.js] [--known 0|1] [--move 0|1] [--song]
 Prints one line per set and limb and, below, the kinds of playing apart. --known 1 gives the pad places of the simulated player (as after a soundcheck); `checked` runs the real fitSoundcheck instead. Everything is simulated; `films:` has the real tracker in the loop."""
 import argparse, glob, json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from data import ROOT, idle, pack
 from score import Tally, match, quiet
+SONG = '--song' in sys.argv      # the hits come out of a song whose notes the game knows (strike.expect): the note is where the player meant to hit
 D = os.path.join(ROOT, 'test/out/drums/strike', os.environ.get('STRIKE_DATA', 'data'))      # data-final: made with the final simulator
 
 
 def load(name, limit):
-    """→ list of dict(kp, t, ok, move, hits (with a column in front), meta, pads)"""
+    """→ list of dict(kp, t, ok, move, tip, hits (with a column in front), meta, pads)"""
     if name.startswith('films:'):
         from real import tracked; folder, _, tr = name[6:].partition('@')
         for f in tracked(os.path.join(ROOT, folder), tr or 'j'):
-            m = f['meta']; p = m['player']; c = m['camera']; H = pack(f['hits']); yield dict(kp=f['kp'], t=f['t'], ok=f['ok'], move=f['move'], hits=np.concatenate([np.zeros((len(H), 1)), H], 1), name=f['name'], net=f['net'], pads=None,
+            m = f['meta']; p = m['player']; c = m['camera']; H = pack(f['hits']); yield dict(kp=f['kp'], t=f['t'], ok=f['ok'], move=f['move'], tip=f['tip'], hits=np.concatenate([np.zeros((len(H), 1)), H], 1), name=f['name'], net=f['net'], pads=None,
                        meta=dict(fps=m['fps'], view=c['view'], lefty=p['lefty'], pose=p['pose'], kick=p['kick'], tap=p['tap'], aspect=m['w'] / m['h'], pan=bool(c.get('moving')), source=[str(m.get('source', ''))], sections=f['sections'], gestures=f['gestures'], taps=[x['t'] for x in f['taps']], exposure=c.get('exposure', 0), skill=p.get('skill', 0)))
         return
     for f in sorted(glob.glob(os.path.join(D, name, '*.npz')))[:limit or None]:
         if '.tmp.' in f: continue
-        z = np.load(f); M = json.loads(str(z['meta'])); K, T, V, n, h, P = z['kp'], z['t'], z['move'], z['n'], z['hits'], z['pads']
-        for j in range(len(n)): k = n[j]; yield dict(kp=K[j, :k], t=T[j, :k], ok=np.ones(k, 'f4'), move=V[j, :k], hits=h[h[:, 0] == j], meta=M[j], pads=P[j])
+        z = np.load(f); M = json.loads(str(z['meta'])); K, T, V, n, h, P = z['kp'], z['t'], z['move'], z['n'], z['hits'], z['pads']; E = z['tip'] if 'tip' in z else np.zeros((*K.shape[:2], 2, 3), 'f4')
+        for j in range(len(n)): k = n[j]; yield dict(kp=K[j, :k], t=T[j, :k], ok=np.ones(k, 'f4'), move=V[j, :k], tip=E[j, :k], hits=h[h[:, 0] == j], meta=M[j], pads=P[j])
 
 
 def play(C, known, move, weights, plan=False, jobs=2):
@@ -38,7 +39,8 @@ def _play(C, known, move, weights, plan):
         m = c['meta']; h = dict(n=len(c['t']), aspect=m['aspect'], lefty=bool(m['lefty']), double=bool((c['hits'][:, 1] == 3).any()))
         if plan: from checked import plan as pl; h['plan'] = pl(m['lefty'])
         elif known and c['pads'] is not None and not np.isnan(c['pads']).any(): h['places'] = [float(x) for x in c['pads'].mean(0).ravel()]
-        head.append(h); body += [pad((c['t'] * 1000).astype('<f8').tobytes()), pad(c['ok'].astype('<f4').tobytes()), pad(c['kp'].astype('<f4').tobytes()), pad((c['move'] * move).astype('<f4').tobytes())]
+        if SONG: h['song'] = [[float(x[5] * 1000), int(x[1] >= 2)] for x in c['hits']]
+        head.append(h); body += [pad((c['t'] * 1000).astype('<f8').tobytes()), pad(c['ok'].astype('<f4').tobytes()), pad(c['kp'].astype('<f4').tobytes()), pad((c['move'] * move).astype('<f4').tobytes()), pad(c['tip'].astype('<f4').tobytes())]
     J = json.dumps(head).encode(); f = tempfile.mktemp(dir=os.path.join(ROOT, 'test/out/drums/strike')); open(f, 'wb').write(pad(len(J).to_bytes(4, 'little') + J) + b''.join(body))
     subprocess.run(['node', os.path.join(ROOT, 'tools/drums/train/play.mjs'), f, f + '.json'] + ([f'--weights={weights}'] if weights else []), check=True, cwd=ROOT); R = json.load(open(f + '.json')); os.remove(f); os.remove(f + '.json'); return R
 
@@ -82,7 +84,7 @@ def report(name, C, R):
 
 
 if __name__ == '__main__':
-    A = argparse.ArgumentParser(); A.add_argument('sets', nargs='*', default=['test30', 'test60']); A.add_argument('--limit', type=int, default=0); A.add_argument('--weights', default=''); A.add_argument('--known', type=int, default=1); A.add_argument('--move', type=float, default=0); A.add_argument('--deaf', type=int, default=0, help='1: films without what the eyes reported about a moving camera'); A.add_argument('--films', action='store_true', help='each film apart'); a = A.parse_args(); idle()
+    A = argparse.ArgumentParser(); A.add_argument('sets', nargs='*', default=['test30', 'test60']); A.add_argument('--limit', type=int, default=0); A.add_argument('--weights', default=''); A.add_argument('--known', type=int, default=1); A.add_argument('--move', type=float, default=0); A.add_argument('--deaf', type=int, default=0, help='1: films without what the eyes reported about a moving camera'); A.add_argument('--films', action='store_true', help='each film apart'); A.add_argument('--song', action='store_true', help='as in a song: the game knows when a hit is due'); a = A.parse_args(); idle()
     for s in a.sets:
         C = list(load(s, a.limit)); pl = s == 'checked'
         if pl:

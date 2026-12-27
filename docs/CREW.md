@@ -18,7 +18,7 @@ One list of the people who are here, for the whole game: `app.room` (`src/modes/
 | Sing | songbook | harmonies, or two voices against each other |
 | Training | the coach | one at a time, the others are asked whose turn it is |
 
-## A Heist with a crew
+## A Heist with a crew (the player reads "Rogue Tour")
 - Everybody picks their own character; no character twice. A trick works for its owner's notes, a trick about Cover works for everybody at a reduced rate. Perks belong to the crew.
 - One Cover, one purse, one map. Any controller moves on the map; choices that cost something ask for a second press from anybody else, or a short wait.
 - The riff score is asked of the crew: every player's share counts against what is fair for their own difficulty, so the weakest player cannot sink a good night and the best cannot carry it alone.

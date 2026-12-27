@@ -4,7 +4,7 @@ import { noise2D } from '../noise.js';
 import { fxTime } from './common.js';
 import { hornsPath, hornsEyes } from './emblem.js';
 export const WALL = { off: 0, ink: 1, bars: 2, icon: 3, stripes: 4, tunnel: 5, words: 6, noise: 7, eyes: 8, flat: 9, embers: 10 };
-export const WORDS = ['NO HEROES', 'VILLAIN', 'LOUDER', 'TAKE IT ALL', 'BOW DOWN', 'RUIN', 'ENCORE', 'MINE NOW'];
+export const WORDS = ['GO ROGUE', 'ENCORE', 'LOUDER', 'TAKE IT ALL', 'BOW DOWN', 'RUIN', 'ONE MORE', 'MINE NOW'];
 let art = null;
 /** Stencil lettering + emblem sheet: left half 8 word rows, right half the mark. */
 function artTexture() {

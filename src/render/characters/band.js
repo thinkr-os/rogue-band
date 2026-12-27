@@ -17,12 +17,12 @@ const r01 = (n) => { const s = Math.sin(n * 91.3 + 47.1) * 43758.5453; return s 
 /** Where each of them likes to stand, relative to their mark. Kept clear of pedalboards, monitors and each other. */
 const MARKS = { lead: [[0, 0], [0, .15], [-1.35, .35], [1.25, .30], [-.55, .70], [0, -.35]], bass: [[0, 0], [.45, .25], [-.45, .30], [.1, -.35]], singer: [[0, 0], [-.55, .15], [.60, .20], [.15, -.40]] };
 
-const ROLES = ['lead', 'bass', 'singer', 'drums'], tierOf = (t) => typeof t === 'string' ? t : t?.name || 'high', dataOf = (S, tier) => Promise.all(ROLES.map(r => characterData(S.cast[r], tier, S.wear[S.cast[r]])));
+const ROLES = ['lead', 'bass', 'singer', 'drums'], tierOf = (t) => typeof t === 'string' ? t : t?.name || 'high', dataOf = (S, tier) => Promise.all(ROLES.map(r => characterData(S.cast[r], tier, S.on[r])));
 /** Starts sculpting whoever this look puts on stage, in the background. createBand() finds them finished, or waits for the rest. */
 export function sculptBand(look, tier = 'high') { dataOf(onStage(look), tierOf(tier)).catch(() => { }); loadDetail(); }
 /**
  * createBand({ engine, materials, anchors, look:{villain, guitar, pose, cast:{lead, bass, singer, drums}, wear:{<villain id>: {body, head, extra, dye, pattern}}} })
- *   everybody on stage wears what is in `wear`, also those the machine plays; `cast` names people who brought themselves (see lineup)
+ *   everybody on stage wears what is in `wear`, also those the machine plays; `cast` names people who brought themselves, as an id or with clothes of their own: {who, wear} (see lineup)
  * Resolves when every figure is sculpted and skinned; nothing is built later. band.update(show) once per frame.
  */
 export async function createBand({ engine = null, renderer = engine?.renderer, anchors, look = {}, tier = engine?.tier || 'high', camera = engine?.camera, glow, env } = {}) {
@@ -31,7 +31,7 @@ export async function createBand({ engine = null, renderer = engine?.renderer, a
   const shared = figureMaterial({ env, tier }), M = {}, track = {}, sculptMs = performance.now() - t0, places = {}; let kit = null, pose = look.pose;
   /** One of the four on their mark. `from`: whoever stands there now, whose instrument they take over if it is the same one. */
   const place = (role, st, d, from = null) => {
-    const i = roles.indexOf(role), id = st.cast[role], a = anchors[role], fig = new Figure(d, { env, tier, glow: glow ?? (engine?.rig ? GLOW : 1), wear: st.wear[id] }), style = { ...STYLES[id] }, own = [fig], x = { role, id, fig, own, key: wornKey(st, role) }; fig.group.position.copy(a.position); fig.group.rotation.y = a.rotationY || 0; let p;
+    const i = roles.indexOf(role), id = st.cast[role], a = anchors[role], fig = new Figure(d, { env, tier, glow: glow ?? (engine?.rig ? GLOW : 1), wear: st.on[role] }), style = { ...STYLES[id] }, own = [fig], x = { role, id, fig, own, key: wornKey(st, role) }; fig.group.position.copy(a.position); fig.group.rotation.y = a.rotationY || 0; let p;
     if (role === 'drums') { if (!kit) kit = new Kit({ env, tier, material: shared }); x.carried = kit.group; p = new Drummer(fig, style, kit); }
     else {
       const gid = role === 'singer' ? null : role === 'lead' ? st.guitar : st.cast.bassGuitar, same = from && from.gid === gid, g = !gid ? null : same ? from.p.guitarGroup : buildGuitar(gid, { env, tier }); x.gid = gid; if (g) x.guitar = same ? from.guitar : { dispose: g.userData.dispose };
@@ -71,7 +71,7 @@ export async function createBand({ engine = null, renderer = engine?.renderer, a
      * @returns null when nobody would see a difference, else { groups: what has to be warmed before it is shown (hidden, hanging in the band's group), enter(): takes their places, drop(): never mind }
      */
     async redress(next) {
-      const made = [], st = onStage(next); pose = next?.pose; look = next || {}; if (st.key === now.key) return null; const who = roles.filter(r => wornKey(st, r) !== places[r].key), d = await Promise.all(who.map(r => characterData(st.cast[r], tier, st.wear[st.cast[r]]))); let gone = false;
+      const made = [], st = onStage(next); pose = next?.pose; look = next || {}; if (st.key === now.key) return null; const who = roles.filter(r => wornKey(st, r) !== places[r].key), d = await Promise.all(who.map(r => characterData(st.cast[r], tier, st.on[r]))); let gone = false;
       return { *build() { for (const [i, r] of who.entries()) { const x = place(r, st, d[i], places[r]); x.fig.group.visible = false; group.add(x.fig.group); made.push(x); yield x.fig.group; } }, groups: () => made.map(x => x.fig.group),
         enter() { if (gone) return; gone = true; now = st; for (const x of made) { const old = places[x.role]; x.p.time = old.p.time; enter(x); x.fig.group.visible = true; leave(old, x); } meetAll(); had = undefined; if (mode !== 'play') { const m = mode; mode = 'play'; setMode(m); } }, drop() { if (gone) return; gone = true; for (const x of made) leave(x, places[x.role]); } };
     },
@@ -93,7 +93,7 @@ export async function createBand({ engine = null, renderer = engine?.renderer, a
 }
 const GLOW = 1;
 /** Everything about one place that somebody could see: who, in what, with which instrument. */
-const wornKey = (st, role) => JSON.stringify([st.cast[role], changed(st.cast[role], st.wear[st.cast[role]]), role === 'lead' ? st.guitar : role === 'bass' ? st.cast.bassGuitar : 0]);
+const wornKey = (st, role) => JSON.stringify([st.cast[role], changed(st.cast[role], st.on[role]), role === 'lead' ? st.guitar : role === 'bass' ? st.cast.bassGuitar : 0]);
 /** Lets go of what the renderer keeps for the meshes under `root`: shared materials and geometries would hold on to it. */
 export function forget(root) { root.traverse(o => { if (o.isMesh) o.dispatchEvent({ type: 'dispose' }); }); }
 

@@ -9,12 +9,14 @@ import { Mover } from './move.js';
  *   limb: a second, sharper look at each hand and each foot, 128 x 128 for about 55 cm. Feet where they were a moment ago (they hardly travel), so other workers can already
  *         look at them while the body network runs. Hands where the body network sees them now; at 60 pictures a second they too are looked at ahead of time, where they are
  *         heading, and a second time if the body network then sees them somewhere else.
+ *         The look at a hand also finds the tip of the stick in it, if there is one. The tip is further away than the hand is wide, so a hand with a stick gets a window WIDER times as
+ *         large; an empty one gets such a window now and then (PROBE), in case somebody has picked one up.
  * Where both networks see the same joint in the same place, the answer is the mean of the two: their mistakes are different ones. Where they disagree, the close look is right about
  * hands (7 to 9 times in 10) and the body network about feet, which the close look sometimes mistakes for the tip of the shoe (test/drums-eyes/disagree.py).
  *
  * image: {format:'I420'|'NV12'|'RGBA', w, h, planes:[{data:Uint8Array, stride}], full?:boolean (0..255 luma), bt709?:boolean}
  */
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, N = JOINT_COUNT, FEET = 2, QUICK = 22, LEAD = .8, SAME = .24, MIX = [.7, .45], HOLD = .14;                                                 // QUICK ms between pictures: hands ahead of time; LEAD: how much of the last movement to expect again; SAME: agreement, of half a metre; MIX: weight of the close look for hands and for feet (test/drums-eyes/mix.py); HOLD: how far a hand may leave the middle of its window, of the window
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, N = JOINT_COUNT, FEET = 2, QUICK = 22, LEAD = .8, SAME = .24, MIX = [.7, .45], HOLD = .14, WIDER = 1.35, PROBE = 14, STICK = .3, REACH = 1.1;                                                 // QUICK ms between pictures: hands ahead of time; LEAD: how much of the last movement to expect again; SAME: agreement, of half a metre; MIX: weight of the close look for hands and for feet (test/drums-eyes/mix.py); HOLD: how far a hand may leave the middle of its window, of the window
 const PAIR = [[J.wristL, J.handL], [J.wristR, J.handR], [J.ankleL, J.toeL], [J.ankleR, J.toeR]];                                                  // what each of the four close looks decides
 /** A network's own certainty → the chance that the joint is within 5 cm, measured for that network by test/drums-eyes/calibrate.py. All limits below are such chances, so they hold for every network. */
 const chance = (c, m) => 1 / (1 + Math.exp(-(m.a * Math.log(Math.max(1e-4, c) / Math.max(1e-4, 1 - c)) + m.b)));
@@ -24,10 +26,10 @@ export class Tracker {
   static async create(nets, { flip = false, kernel, helper = null } = {}) { return new Tracker(await Kernel.create(kernel), nets, flip, helper); }
   constructor(k, nets, flip, helper) {
     this.k = k; this.body = new Net(k, nets.body); this.limb = nets.limb ? new Net(k, nets.limb) : null; this.flip = flip; this.helper = helper; this.K = this.body.header.K; this.goal = 70; this.most = 4; this.mover = new Mover(); this.lum = k.alloc(176 * 72 * 4);
-    this.kp = new Float32Array(N * 3); this.raw = new Float32Array(this.K * 3); this.near = new Float32Array(4 * 6); this.at = [null, null, null, null]; this.spot = new Float64Array(4); this.known = [false, false]; this.win = [null, null, null, null];
+    this.kp = new Float32Array(N * 3); this.raw = new Float32Array(this.K * 3); this.near = new Float32Array(4 * 6); this.ends = new Float32Array(2 * 3); this.tip = new Float32Array(2 * 3); this.stick = new Float32Array(2); this.wide = [true, true]; this.turn = 0; this.at = [null, null, null, null]; this.spot = new Float64Array(4); this.known = [false, false]; this.win = [null, null, null, null];
     this.need = 0; this.img = 0; this.coef = k.alloc(12 * 4); this.scr = k.alloc(1 << 18); this.yuv = [0, 1, 2].map(() => k.alloc(256 * 256 * 4)); this.res = k.alloc(this.K * 2 * 2 * 4); this.reset();
   }
-  reset() { this.roi = this.ext = this.mid = this.home = null; this.lost = 0; this.t = -1; this.score = 0; this.S = 0; this.at.fill(null); this.win.fill(null); this.known.fill(false); this.mover.reset(); this.move = new Float32Array(3); }
+  reset() { this.roi = this.ext = this.mid = this.home = null; this.lost = 0; this.t = -1; this.score = 0; this.S = 0; this.at.fill(null); this.win.fill(null); this.known.fill(false); this.stick.fill(0); this.wide.fill(true); this.ends.fill(0); this.mover.reset(); this.move = new Float32Array(3); }
   /** Memory for a picture of this shape: write the planes there, then push(). Lets a camera frame be copied once. */
   hold(format, w, h) {
     const cw = w + 1 >> 1, ch = h + 1 >> 1, s = format === 'RGBA' ? [[w * 4, h]] : format === 'NV12' ? [[w, h], [cw * 2, ch]] : [[w, h], [cw, ch], [cw, ch]]; let n = 0; const layout = s.map(([stride, rows]) => { const o = { offset: n, stride }; n += stride * rows; return o; });
@@ -65,11 +67,11 @@ export class Tracker {
   /** About half a metre in pixels at the player: shoulder line to hip line. */
   size() { const r = this.raw, d = (a, b, c, e) => Math.hypot(a - c, b - e), sh = d(r[3], r[4], r[6], r[7]), h = J.hipL * 3, to = d((r[3] + r[6]) / 2, (r[4] + r[7]) / 2, (r[h] + r[h + 3]) / 2, (r[h + 1] + r[h + 4]) / 2); return Math.max(8, Math.min(r[h + 2], r[h + 5]) > .6 ? Math.max(to, sh * 1.25) : sh * 1.35); }
   /** Where to look for limb i, from the body joints of the moment. */
-  aim(i) { const r = this.raw, [a, b] = PAIR[i], s = this.S * this.limb.header.size; return { x: (r[a * 3] + r[b * 3]) / 2, y: (r[a * 3 + 1] + r[b * 3 + 1]) / 2, s }; }
+  aim(i) { const r = this.raw, [a, b] = PAIR[i], s = this.S * this.limb.header.size * (i < FEET && this.wide[i] ? WIDER : 1); return { x: (r[a * 3] + r[b * 3]) / 2, y: (r[a * 3 + 1] + r[b * 3 + 1]) / 2, s }; }
   /** Outputs of a limb network for limb i → near[i]: x, y, confidence of its two joints */
   take(i, at, net) { const { win, beta, K } = net.header, k = this.k, [H, W] = net.shape, R = this.res; k.x.decode(net.t[net.header.out[0]], K, W * 2, beta, win, R, this.scr); k.x.decode(net.t[net.header.out[1]], K, H * 2, beta, win, R + K * 8, this.scr); this.place(i, at, k.f(R, K * 4)); }
-  place(i, at, r) { const K = r.length / 4, m = i & 1 ? -1 : 1, o = i < FEET ? 0 : 4; for (let j = 0; j < 2; j++) { const q = i * 6 + j * 3; this.near[q] = at.x + m * (r[(o + j) * 2] - .5) * at.s; this.near[q + 1] = at.y + (r[(K + o + j) * 2] - .5) * at.s; this.near[q + 2] = r[(o + j) * 2 + 1] * r[(K + o + j) * 2 + 1]; } }
-  close(i, at) { this.win[i] = at; if (at.x < -at.s * .4 || at.y < -at.s * .4 || at.x > this.w + at.s * .4 || at.y > this.h + at.s * .4) { this.near[i * 6 + 2] = this.near[i * 6 + 5] = 0; return null; } this.look(this.limb, at, i & 1); return this.limb; }
+  place(i, at, r) { const K = r.length / 4, m = i & 1 ? -1 : 1, o = i < FEET ? 0 : 4; for (let j = 0; j < 2; j++) { const q = i * 6 + j * 3; this.near[q] = at.x + m * (r[(o + j) * 2] - .5) * at.s; this.near[q + 1] = at.y + (r[(K + o + j) * 2] - .5) * at.s; this.near[q + 2] = r[(o + j) * 2 + 1] * r[(K + o + j) * 2 + 1]; } if (i < FEET && K > 8) { const e = this.ends; e[i * 3] = at.x + m * (r[16] - .5) * at.s; e[i * 3 + 1] = at.y + (r[(K + 8) * 2] - .5) * at.s; e[i * 3 + 2] = r[17] * r[(K + 8) * 2 + 1]; } }
+  close(i, at) { this.win[i] = at; if (at.x < -at.s * .4 || at.y < -at.s * .4 || at.x > this.w + at.s * .4 || at.y > this.h + at.s * .4) { this.near[i * 6 + 2] = this.near[i * 6 + 5] = 0; if (i < FEET) this.ends[i * 3 + 2] = 0; return null; } this.look(this.limb, at, i & 1); return this.limb; }
   /** First sight of a player: overlapping windows over the whole picture, then closer on the best. Someone standing where the player was a moment ago wins over someone elsewhere. */
   find() {
     const { w, h, home } = this, half = h / 2, xs = w <= h * 1.15 ? [w / 2] : w < h * 1.5 ? [half, w - half] : [half, w / 2, w - half]; let best = null, q = 0; for (const x of xs) { const s = this.pose({ x, y: h / 2, s: Math.max(h, w <= h * 1.15 ? w : 0) }) - Math.abs(x - w / 2) / w * .15 - (home ? Math.min(.3, Math.abs(this.centre()[0] - home[0]) / home[2] * .15) : 0); if (s > q) { q = s; best = this.box(); } }
@@ -103,8 +105,16 @@ export class Tracker {
   keep(i, b) { const a = this.win[i]; return a && Math.hypot(a.x - b.x, a.y - b.y) < b.s * (i < FEET ? HOLD : .06) && Math.abs(a.s / b.s - 1) < .1 ? a : b; }
   /** Did the early look at limb i miss it? Then look again where the body network sees it now. */
   stray(i, a) { const b = this.aim(i); return !a || Math.hypot(a.x - b.x, a.y - b.y) > a.s * .25 || Math.abs(a.s / b.s - 1) > .3 ? this.keep(i, b) : null; }
+  /** The tips of the sticks in this picture, and which hands get the wider window in the next one. */
+  rods(ok) {
+    const e = this.ends, n = this.near, { a, b } = this.limb.header.cal.tip || {}, probe = ++this.turn % PROBE; for (let i = 0; i < FEET; i++) {
+      const q = i * 6 + 3, c = !ok || !a || Math.hypot(e[i * 3] - n[q], e[i * 3 + 1] - n[q + 1]) > this.S * REACH ? 0 : chance(e[i * 3 + 2], { a, b }); e[i * 3 + 2] = c;
+      if (this.wide[i] || c > STICK) this.stick[i] += (c - this.stick[i]) * (this.stick[i] < STICK && c > STICK ? .5 : .06); this.wide[i] = !!a && (this.stick[i] > STICK / 2 || probe === i * (PROBE >> 1));
+    }
+  }
   /** Next picture's early looks. Uses what the close look found, else the body network. */
   ahead(ok) {
+    this.rods(ok);
     for (let i = 0; i < 4; i++) {
       if (!ok) { this.at[i] = null; if (i < FEET) this.known[i] = false; continue; } const n = this.near, q = i * 6, b = this.aim(i); if (Math.min(n[q + 2], n[q + 5]) > .1) { b.x = (n[q] + n[q + 3]) / 2; b.y = (n[q + 1] + n[q + 4]) / 2; }
       if (i >= FEET) { this.at[i] = this.keep(i, b); continue; }
@@ -113,7 +123,7 @@ export class Tracker {
   }
   /** The looks that need not wait for the body network. */
   early(t) { const dt = this.t < 0 ? 99 : t - this.t; return this.at.map((a, i) => this.limb && this.roi && (i >= FEET || dt < QUICK) ? a : null); }
-  /** One picture (already in hold(), or pass image). t: capture time in ms. → {t, dt, w, h, kp, ok, move}; kp and move are reused by the next call, copy them to keep them. move: see move.js, all 0 while the camera stands still. */
+  /** One picture (already in hold(), or pass image). t: capture time in ms. → {t, dt, w, h, kp, ok, move, tip}; kp, move and tip are reused by the next call, copy them to keep them. move: see move.js, all 0 while the camera stands still. tip: end of the stick in the left and the right hand, x y confidence each, 0 = none seen. */
   push(image, t) {
     if (image) this.load(image); this.slide(t); const early = this.early(t), see = (i, a) => { if (a && this.close(i, a)) { this.limb.run(); this.take(i, a, this.limb); } }; early.forEach((a, i) => see(i, a));
     const ok = this.whole(); if (this.limb) { if (ok) for (const i of [2, 3, 0, 1]) see(i, this.stray(i, early[i])); this.ahead(ok); } return this.report(t, ok);
@@ -129,7 +139,8 @@ export class Tracker {
     const { raw, kp, w, h, near } = this, f = this.flip, dt = this.t < 0 ? 0 : t - this.t; this.t = t;
     if (ok && this.limb) { const lim = this.S * .45, cal = this.limb.header.cal; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const q = i * 6 + j * 3, o = PAIR[i][j] * 3, c = near[q + 2], d = Math.hypot(near[q] - raw[o], near[q + 1] - raw[o + 1]); if (c > cal.min && (d < lim || raw[o + 2] < .3)) { const sure = raw[o + 2] > .3, m = !sure ? 1 : i < FEET ? (d < this.S * SAME ? MIX[0] : 1) : MIX[1] * clamp((.36 - d / this.S) / .24, 0, 1); raw[o] += (near[q] - raw[o]) * m; raw[o + 1] += (near[q + 1] - raw[o + 1]) * m; raw[o + 2] = chance(c, cal); } } }
     for (let j = 0; j < N; j++) { const o = f && j ? (j - 1 ^ 1) + 1 : j; kp[o * 3] = (f ? raw[j * 3] : w - raw[j * 3]) / h; kp[o * 3 + 1] = raw[j * 3 + 1] / h; kp[o * 3 + 2] = ok ? raw[j * 3 + 2] : 0; }
-    const m = this.mover.move; this.move[0] = f ? m[0] : -m[0] || 0; this.move[1] = m[1]; this.move[2] = m[2]; return { t, dt, w, h, kp, ok, move: this.move };
+    const m = this.mover.move; this.move[0] = f ? m[0] : -m[0] || 0; this.move[1] = m[1]; this.move[2] = m[2]; const e = this.ends, z = this.tip; for (let i = 0; i < 2; i++) { const o = (f ? 1 - i : i) * 3; z[o] = (f ? e[i * 3] : w - e[i * 3]) / h; z[o + 1] = e[i * 3 + 1] / h; z[o + 2] = ok ? e[i * 3 + 2] : 0; }
+    return { t, dt, w, h, kp, ok, move: this.move, tip: z };
   }
 }
 /** The other end of pushFast: a limb network on its own thread. */

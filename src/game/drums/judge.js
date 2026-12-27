@@ -14,21 +14,37 @@ const { PENDING, HIT: DONE, MISSED } = NS, LIMB = { L: 0, R: 1, kick: 2 }, PLAYE
  * Same surface as the guitar Judge (take, lose, hit, match, overstrum, holds, mask), because powers and dungeons talk to it.
  */
 export class DrumJudge {
-  constructor(session) { this.s = session; this.holds = []; this.holdMask = this.mask = 0; this.roll = null; this.pending = false; this.queue = []; this.last = [-9, -9, -9]; this.bias = [0, 0]; this.took = new Set(); this.reset(); }
-  reset() { this.queue.length = 0; this.last.fill(-9); this.bias.fill(0); this.cur = null; this.tilted = false; this.wall = -Infinity; this.seen = { hits: 0, sum: 0, worst: 0, lost: 0 }; }
+  constructor(session) { this.s = session; this.holds = []; this.holdMask = this.mask = 0; this.roll = null; this.pending = false; this.heard = -1; this.queue = []; this.last = [-9, -9, -9]; this.bias = [0, 0]; this.took = new Set(); this.reset(); }
+  reset() { this.queue.length = 0; this.last.fill(-9); this.bias.fill(0); this.cur = null; this.heard = -1; this.tilted = false; this.wall = -Infinity; this.seen = { hits: 0, sum: 0, worst: 0, lost: 0 }; }
 
   // ---- arrival ----
-  /** An InputEvent and the chart time of the physical action, which may lie in the past (seen late) or a little ahead (predicted). */
+  /** An InputEvent and the chart time of the physical action, which may lie in the past (seen late) or a little ahead (predicted). `heard` is then the drum that should sound: the one of the note it is for, -1 for none. */
   receive(ev, t) {
-    const s = this.s, type = ev.type, hit = type === 'hit'; if (s.done || s.state.failed || !Number.isFinite(t)) return;
+    const s = this.s, type = ev.type, hit = type === 'hit'; this.heard = -1; if (s.done || s.state.failed || !Number.isFinite(t)) return; if (type === 'settle') return this.correct(ev, t);
     if (hit ? !(ev.lane >= 0 && ev.lane <= KICK) : type !== 'star' && type !== 'power' && type !== 'tilt') return;   // a guitar lying around may send anything
-    const h = { type, t, lane: ev.lane | 0, velocity: clamp(ev.velocity ?? .7), limb: ev.limb || (ev.lane === KICK ? 'kick' : 'R'), keys: ev.source === 'keys', aim: null, slot: ev.slot || 0, active: !!ev.active, claim: null, rank: 0 };
+    const h = { type, t, lane: ev.lane | 0, velocity: clamp(ev.velocity ?? .7), limb: ev.limb || (ev.lane === KICK ? 'kick' : 'R'), keys: ev.source === 'keys', aim: null, slot: ev.slot || 0, active: !!ev.active, claim: null, rank: 0, id: ev.source === 'camera' ? ev.id || 0 : 0 };
     if (hit && ev.where && h.lane < HAND_LANES) h.aim = Array.from(ev.where);   // the sender may reuse its array
     h.rank = hit ? h.lane * 3 + LIMB[h.limb] : 20;
     if (hit) { const late = Math.max(0, this.wall - t), q = this.seen; q.hits++; q.sum += late; q.worst = Math.max(q.worst, late); }
     if (t <= s.now) { this.seen.lost++; if (hit && !this.echo(h, [...this.last])) this.show(h, this.pick(h)); this.play(h); return; }   // later than the grace: judged by its own time all the same, if its note is still there
     const q = this.queue; let i = q.length; while (i > 0 && (q[i - 1].t > t || (q[i - 1].t === t && q[i - 1].rank > h.rank))) i--; q.splice(i, 0, h);
     if (hit) this.preview(h);
+  }
+  /** A hit that was foreseen has now happened: its real moment. What it was meant for has been seen and heard already and stays, unless the moment says otherwise. */
+  correct(ev, t) {
+    const q = this.queue, i = q.findIndex(h => h.id && h.id === ev.id); if (i < 0 || t <= this.s.now) return; const h = q.splice(i, 1)[0], n = h.claim; h.t = t; if (ev.velocity > 0) h.velocity = clamp(ev.velocity);
+    let k = q.length; while (k > 0 && (q[k - 1].t > t || (q[k - 1].t === t && q[k - 1].rank > h.rank))) k--; q.splice(k, 0, h); if (n) n.struck = t;
+  }
+  /** 0..1: how much a hit at this moment is waited for, by a pad or by the kick. Notes that already have their hit wait for nobody. taken: so many hits have just gone out and are not here yet, so the best notes are theirs. */
+  due(t, kick, taken = 0) {
+    const s = this.s, notes = s.notes; let best = 0, next = 0; if (s.done || s.over || taken > 1) return 0;
+    for (let i = s.front; i < notes.length; i++) { const n = notes[i], d = Math.abs(t - n.t); if (n.t - s.win > t) break; if (n.state !== PENDING || n.leader || n.struck >= 0 || d >= s.win || (laneOf(n) === KICK) !== !!kick) continue; const v = Math.min(1, 2 - 2 * d / s.win); if (v > best) { next = best; best = v; } else next = Math.max(next, v); if (next === 1 || (best === 1 && !taken)) break; }
+    return taken ? next : best;
+  }
+  /** The pad a hand was sent to around this moment, whatever it hit: the only one the song asks for there, else -1. */
+  meant(t) {
+    const s = this.s, notes = s.notes, w = s.win * 1.4; let lane = -1, d = 1e9; for (let i = lowerBound(notes, t - w); i < notes.length && notes[i].t <= t + w; i++) { const l = laneOf(notes[i]), e = Math.abs(notes[i].t - t); if (l === KICK || notes[i].leader) continue; if (lane >= 0 && l !== lane) return -1; lane = l; d = Math.min(d, e); }
+    return d < s.win ? lane : -1;
   }
   /** Dry run over everything that waits, so the flame goes to the note that will be booked. */
   preview(h) {
@@ -41,7 +57,7 @@ export class DrumJudge {
     this.show(h, h.claim);
   }
   show(h, n) {
-    const s = this.s, off = n ? h.t - n.t : 0; if (n) { n.struck = h.t; n.shown = true; }
+    const s = this.s, off = n ? h.t - n.t : 0; this.heard = n ? laneOf(n) : h.lane; if (n) { n.struck = h.t; n.shown = true; }
     s.emit('strike', { note: n, lane: n ? laneOf(n) : h.lane, pad: h.lane, acc: n ? s.fx.acc(s.grade(off)) : null, offsetMs: off / s.rate * 1000, velocity: h.velocity, limb: h.limb }, h.t);
   }
 

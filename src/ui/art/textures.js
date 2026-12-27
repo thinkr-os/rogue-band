@@ -1,7 +1,7 @@
 import { rng } from '../../core/rng.js';
 /**
  * All print textures are drawn once at boot into small bitmaps and exposed as CSS custom properties:
- *   --tx-bone --tx-red --tx-ink --tx-kraft --tx-brass   torn paper, used as a 9-slice border-image (slice 64, tiles along the edges)
+ *   --tx-bone --tx-red --tx-ink --tx-kraft --tx-brass --tx-rogue   torn paper, used as a 9-slice border-image (slice 64, tiles along the edges)
  *   --tx-gaff --tx-masking --tx-redtape                 tape with ripped ends (slice 0 40)
  *   --tx-ht --tx-ht-flat                                halftone ramp / flat dots (masks)
  *   --tx-wear                                           ink dropout mask for big type
@@ -58,7 +58,7 @@ function grainTile() { const W = 220, c = canvas(W, W), x = c.getContext('2d'), 
 export function paintWall(c, { seed = 11, fonts = true } = {}) {
   const W = c.width, H = c.height, x = c.getContext('2d'), r = rng(seed); x.fillStyle = '#0d0c0f'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { const rad = 30 + r() * 210, a = r() * W, b = r() * H, g = x.createRadialGradient(a, b, 0, a, b, rad); const l = r() < .5; g.addColorStop(0, l ? 'rgba(70,62,64,.07)' : 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(a - rad, b - rad, rad * 2, rad * 2); }
-  const words = ['VILLAIN', 'Tonight', 'LOUD', 'One Night Only', 'NO REFUNDS', 'Encore', 'SOLD OUT', 'Curfew', '666', 'All Ages', 'ENCORE!', 'Banned'], cols = ['#2a1512', '#3a1610', '#1d1b1d', '#2c2721', '#332c22', '#201013', '#191719'];
+  const words = ['ROGUE', 'Tonight', 'LOUD', 'One Night Only', 'NO REFUNDS', 'Encore', 'SOLD OUT', 'Curfew', '666', 'All Ages', 'ENCORE!', 'Banned'], cols = ['#2a1512', '#3a1610', '#1d1b1d', '#2c2721', '#332c22', '#201013', '#191719'];
   for (let i = 0; i < 26; i++) {
     const w = 130 + r() * 190, hh = w * (1.25 + r() * .3); x.save(); x.translate(r() * W * 1.05 - 40, r() * H * 1.1 - 60); x.rotate((r() - .5) * .16);
     const f = [0, 1, 2, 3].map(() => torn(r, 240, 7, 1, 40)); x.beginPath(); for (let u = 0; u <= w; u += 3) x.lineTo(u, f[0](u)); for (let u = 0; u <= hh; u += 3) x.lineTo(w + f[1](u), u); for (let u = w; u >= 0; u -= 3) x.lineTo(u, hh + f[2](u) * 2.2); for (let u = hh; u >= 0; u -= 3) x.lineTo(f[3](u), u); x.closePath();
@@ -79,7 +79,7 @@ export function loadTextures(root = document.documentElement) {
   return done ??= (async () => {
     const T = {
       bone: () => paper({ base: '#eadfc7', fibre: '#fffaf0', seed: 3 }), red: () => paper({ base: '#d92512', fibre: '#f6eee0', seed: 8, noise: 16 }),
-      ink: () => paper({ base: '#141216', fibre: '#8f867b', seed: 21, noise: 9, lip: 2.5, shadow: .8 }), kraft: () => paper({ base: '#b98f5c', fibre: '#e2c79d', seed: 14, noise: 22 }), brass: () => paper({ base: '#c79a4b', fibre: '#f5e6c6', seed: 31 }),
+      ink: () => paper({ base: '#141216', fibre: '#8f867b', seed: 21, noise: 9, lip: 2.5, shadow: .8 }), kraft: () => paper({ base: '#b98f5c', fibre: '#e2c79d', seed: 14, noise: 22 }), brass: () => paper({ base: '#c79a4b', fibre: '#f5e6c6', seed: 31 }), rogue: () => paper({ base: '#b4ec14', fibre: '#eaffa0', seed: 47, noise: 18 }),
       gaff: () => tape({ base: '#1c1a1e', seed: 4, gloss: .13 }), masking: () => tape({ base: '#e5d3a4', seed: 9, weave: 0, gloss: .2, alpha: .97 }), redtape: () => tape({ base: '#c4200f', seed: 12, gloss: .16 }),
       ht: halftoneRamp, 'ht-flat': halftoneFlat, wear, grain: grainTile,
     };

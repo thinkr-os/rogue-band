@@ -122,6 +122,7 @@ export class GameSession {
   sabotage(id, { from = -1, lane, guard = '' } = {}, t = this.now) {
     if (this.over || this.done || POWERS[id]?.kind !== 'battle') return false; const g = this.state.guard; if (guard === 'hit' || guard === 'perfect') { const parry = guard === 'perfect'; this.emit('sabotageBlocked', { id, by: 'guard', parry }, t); return parry ? 'parried' : 'blocked'; }
     if (g?.up) { g.up = false; const parry = t - this.guardT <= GUARD.parry; this.emit('sabotageBlocked', { id, by: 'guard', parry }, t); return parry ? 'parried' : 'blocked'; }
+    if (this.tuning.proof) { this.emit('sabotageBlocked', { id, by: 'proof' }, t); return 'blocked'; }
     const shield = this.fx.on.ironStreak;
     if (shield && shield.charges >= 2) { shield.charges -= 2; this.emit('sabotageBlocked', { id, by: 'ironStreak' }, t); if (shield.charges <= 0) this.fx.stop('ironStreak', t, 'spent'); return 'blocked'; }
     this.sabotaged.push(id); const e = { id, from, dur: 0, lane: -1, counter: POWERS[id].counter }, ok = this.fx.start(id, t, { lane, from }), fx = this.fx.on[id];
@@ -348,7 +349,7 @@ export class GameSession {
     const st = this.state; st.misses++; this.parJudged += n.par;
     const shield = this.fx.shield(t); this.villainy.onMiss(n, t); this.lootRuns?.onMiss(n, t); this.fever.onNote(n, false); this.fx.onMiss(n, t);
     this.emit('miss', { note: n, lanes: n.mask, shielded: shield }, t);
-    if (!shield) { this.breakStreak(t); this.rock.loss(1, t); this.fx.onMistake(t); if (this.modRules.noNet && ++this.slips >= (this.modRules.slips || 1)) this.goDown(t); } return shield;
+    if (!shield) { this.breakStreak(t); this.rock.loss(1, t); this.fx.onMistake(t); if (this.modRules.noNet && this.tuning.rockLoss && ++this.slips >= (this.modRules.slips || 1)) this.goDown(t); } return shield;
   }
   breakStreak(t) { const st = this.state, n = st.streak; if (this.drums) this.carry = this.drums.carry(n, this.carry, this.streakStep, st.multCap); st.streak = 0; this.refreshMult(t); if (n >= 10) this.emit('streakLost', { n }, t); }
   /** Returns true when it counted (held notes are dropped). */

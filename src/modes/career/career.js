@@ -30,11 +30,11 @@ export class Career {
   #gate(d) {
     const s = this.v.districts[d.id], have = this.#stars(d), clears = GIGS.filter(k => this.#cleared(d, k)).length, plays = GIGS.reduce((n, k) => n + (this.#gig(`${d.id}.${k}`)?.plays || 0), 0);
     const need = Math.max(3, d.gate - Math.max(0, plays - 7)), open = !!s?.bribed || !!s?.taken || (have >= need && clears >= 3), price = Math.round((120 + 60 * d.index) * (1 + Math.max(0, need - have) * .5) / 10) * 10;
-    const text = open ? s?.bribed ? 'The promoter has been taken care of.' : 'They want an encore.' : clears < 3 ? `Finish ${plural(3 - clears, 'more show')} and earn ${plural(Math.max(0, need - have), 'more star')} to open the encore.`.replace(' and earn 0 more stars', '') : `${plural(need - have, 'more star')} and they will want an encore.`;
+    const text = open ? s?.bribed ? 'The promoter is full, and happy.' : 'They want an encore.' : clears < 3 ? `Finish ${plural(3 - clears, 'more show')} and earn ${plural(Math.max(0, need - have), 'more star')} to open the encore.`.replace(' and earn 0 more stars', '') : `${plural(need - have, 'more star')} and they will want an encore.`;
     return { need, have, open, text, bribe: !open && plays >= 5 ? price : null };
   }
   #lock(d, k) {
-    if (this.state(d) === 'locked') return `Take ${DISTRICTS[d.index - 1].name} first.`; if (this.v.districts[d.id]?.taken) return null;
+    if (this.state(d) === 'locked') return `Win over ${DISTRICTS[d.index - 1].name} first.`; if (this.v.districts[d.id]?.taken) return null;
     const n = GIGS.filter(x => this.#cleared(d, x)).length;
     if (k === 'encore') return this.#gate(d).open ? null : this.#gate(d).text; if (k === 'boss') return this.#cleared(d, 'encore') ? null : `Play the encore. ${d.hero.name} will hear about it.`;
     return (k === 'g4' || k === 'g5') && n < 2 && !this.#cleared(d, k) && !this.v.districts[d.id]?.bribed ? `Finish ${plural(2 - n, 'more show')} here first.` : null;
@@ -81,14 +81,14 @@ export class Career {
     const slot = this.#slots(s).find(([x]) => x === k)[1]; slot.note = null; return { ok: true, text: `Now playing: ${this.pool.meta(slot.songId)?.title}.`, left: Math.max(0, FREE_SWAPS - s.swaps) };
   }
   bribe(districtId) {
-    const d = DISTRICT[districtId], g = d && this.state(d) === 'open' ? this.#gate(d) : null; if (!g?.bribe) return { ok: false, text: 'Nobody here is taking bribes yet. Play a few more shows.' };
+    const d = DISTRICT[districtId], g = d && this.state(d) === 'open' ? this.#gate(d) : null; if (!g?.bribe) return { ok: false, text: 'Nobody here lets you buy them dinner yet. Play a few more shows.' };
     if (this.profile.v.cash < g.bribe) return { ok: false, text: `The promoter wants ${money(g.bribe)}. You have ${money(this.profile.v.cash)}.` };
-    this.v.districts[d.id].bribed = true; this.profile.addCash(-g.bribe, 'Promoter'); this.profile.save(); return { ok: true, text: 'An envelope changes hands. The encore is on.' };
+    this.v.districts[d.id].bribed = true; this.profile.addCash(-g.bribe, 'Promoter'); this.profile.save(); return { ok: true, text: 'Three courses and a cheese board. The encore is on.' };
   }
   /** After enough defeats the Hero can be sent the wrong address. The district falls, the glory does not. */
   walkover(districtId) {
     const d = DISTRICT[districtId], id = `${districtId}.boss`; if (!d || this.state(d) !== 'open' || (this.#gig(id)?.losses || 0) < WALKOVER) return { ok: false, text: 'Not an option yet.' };
-    const g = this.v.gigs[id]; g.clears = 1; const taken = this.#take(d); this.profile.save(); this.profile.emit('change'); return { ok: true, text: `${d.hero.name} turns up at the wrong venue, in full costume. ${d.name} is yours. Nobody has to know how.`, ...taken };
+    const g = this.v.gigs[id]; g.clears = 1; const taken = this.#take(d); this.profile.save(); this.profile.emit('change'); return { ok: true, text: `${d.hero.name} turns up at the wrong venue, in full costume. ${d.name} is yours. Nobody has to know who drew the map.`, ...taken };
   }
   restart() { const c = this.v; c.runs++; c.seed = hash(`${c.seed}:${c.runs}`); c.districts = {}; c.gigs = {}; c.finished = 0; this.profile.save(); this.profile.emit('change'); }
 
@@ -117,7 +117,7 @@ export class Career {
       if (x.hustle && !g.hustle && goalMet(x.hustle, r)) { g.hustle = true; const amount = this.#hustlePay(d, x); extra.push({ id: 'hustle', label: `Side hustle: ${goalText(x.hustle)}`, amount }); lines.push(`Side hustle done: ${goalText(x.hustle)}.`); }
       if (rider && !g.rider) { g.rider = true; extra.push({ id: 'rider', label: `Rider honoured: ${contractInfo(x.rider).name}`, amount: this.#riderPay(d) }); }
     } else if (boss) g.losses++;
-    const door = { label: boss ? `The purse from ${d.hero.name}` : `The door at ${d.venueName}`, amount: d.pay * PAY[kind] * (ok ? first ? 1 : .6 : 1) }, gate = this.#gate(d), done = GIGS.filter(q => this.#cleared(d, q)).length;
+    const door = { label: boss ? `The fee from ${d.hero.name}` : `The door at ${d.venueName}`, amount: d.pay * PAY[kind] * (ok ? first ? 1 : .6 : 1) }, gate = this.#gate(d), done = GIGS.filter(q => this.#cleared(d, q)).length;
     if (boss) {
       if (ok && !taken) { const t = this.#take(d); unlocks = t.unlocks; next = t.next; headline = `${d.name} Is Yours`; quip = d.prize; story = { title: d.hero.name, text: d.story.win }; lines.push(next ? `Next: ${next.name}.` : 'That was the last one. The city is yours.'); if (!next) story.epilogue = EPILOGUE; }
       else if (ok) { headline = 'Beaten Again'; lines.push(`${d.hero.name} would like you to stop.`); }
@@ -151,7 +151,7 @@ export class Career {
   district(id) {
     const d = DISTRICT[id], st = this.state(d); if (st !== 'locked') { this.#book(d); this.#correct(d); } const losses = this.#gig(`${id}.boss`)?.losses || 0;
     return {
-      id, index: d.index, name: d.name, venueName: d.venueName, venue: { id: d.venue, dressing: { ...d.dressing } }, vibe: d.vibe, blurb: d.blurb, state: st, lockText: st === 'locked' ? `Take ${DISTRICTS[d.index - 1].name} first.` : undefined,
+      id, index: d.index, name: d.name, venueName: d.venueName, venue: { id: d.venue, dressing: { ...d.dressing } }, vibe: d.vibe, blurb: d.blurb, state: st, lockText: st === 'locked' ? `Win over ${DISTRICTS[d.index - 1].name} first.` : undefined,
       hero: { ...d.hero, skill: this.#skill(d), rattled: losses, walkover: st === 'open' && losses >= WALKOVER }, gigs: GIGS.map(k => this.#view(d, k)), encore: this.#view(d, 'encore'), boss: this.#view(d, 'boss'), stars: this.#stars(d, ALL), starsMax: 35, gate: this.#gate(d), prize: d.prize, prizeItem: ITEM[d.prizeItem] ? { id: d.prizeItem, name: ITEM[d.prizeItem].name } : null,
     };
   }

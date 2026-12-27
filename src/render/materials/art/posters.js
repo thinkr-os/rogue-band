@@ -31,7 +31,7 @@ const ART = {
     type(g, 'LAMPBLACK', 300, 62, 480, { font: F.gothic, color: BONE, maxH: 130 }); type(g, 'THE MOTH TOUR', 300, 706, 420, { color: RED, maxH: 60 }); type(g, 'BRING NO LIGHT', 300, 786, 300, { color: BRASS, maxH: 34 }); type(g, '· 7 · 8 · 9 ·', 300, 828, 130, { color: BONE, maxH: 20 });
   },
   wanted(g) { // the house villain
-    g.fillStyle = '#dcc391'; g.fillRect(0, 0, 600, 900); g.strokeStyle = INK; g.lineWidth = 9; g.strokeRect(26, 26, 548, 848); type(g, 'WANTED', 300, 52, 500, { color: INK, maxH: 150 }); type(g, 'FOR CRIMES AGAINST QUIET', 300, 212, 500, { color: DRIED, maxH: 38 }); g.fillStyle = '#bfa06a'; g.fillRect(80, 270, 440, 400); g.save(); g.beginPath(); g.rect(80, 270, 440, 400); g.clip(); at(g, 300, 486, 1.7, 0, c => skull(c, { bone: '#e9d9b0', ink: INK, shade: '#6b4b27', horns: true, step: 4 })); g.restore(); g.lineWidth = 5; g.strokeRect(80, 270, 440, 400);
+    g.fillStyle = '#dcc391'; g.fillRect(0, 0, 600, 900); g.strokeStyle = INK; g.lineWidth = 9; g.strokeRect(26, 26, 548, 848); type(g, 'TONIGHT', 300, 52, 500, { color: INK, maxH: 150 }); type(g, 'AND EVERY NIGHT UNTIL ASKED TO STOP', 300, 212, 500, { color: DRIED, maxH: 38 }); g.fillStyle = '#bfa06a'; g.fillRect(80, 270, 440, 400); g.save(); g.beginPath(); g.rect(80, 270, 440, 400); g.clip(); at(g, 300, 486, 1.7, 0, c => skull(c, { bone: '#e9d9b0', ink: INK, shade: '#6b4b27', horns: true, step: 4 })); g.restore(); g.lineWidth = 5; g.strokeRect(80, 270, 440, 400);
     type(g, NAME, 300, 694, 500, { font: F.gothic, color: INK, maxH: 90 }); type(g, 'REWARD: ONE (1) ENCORE', 300, 806, 460, { color: INK, maxH: 40 });
   },
   fist(g) { // JACKS UP

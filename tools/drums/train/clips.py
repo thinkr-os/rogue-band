@@ -4,8 +4,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from features import features, HOME, NH, NF
 from guard import wait
-DELAYS = (0., .015, .035)      # three triggers: a hit is reported in the first picture taken this long after it
-BACK, AHEAD = .16, .04
+DELAYS = (-.04, .01, .03)      # three triggers: a hit is reported in the first picture taken this long after it. The first one foresees it: used where the song expects a hit anyway, so that the drum sounds in time
+BACK, AHEAD = .16, .09
 
 
 def aim(t, hits):
@@ -39,7 +39,7 @@ def soundcheck(rng, W, t, hits, proj, lefty, given=True):
         h = hits[(hits[:, 2] == l) & (hits[:, 1] < 2)]
         if len(h) >= 3 and rng.random() < .85:
             h = h[rng.choice(len(h), min(len(h), int(rng.integers(3, 8))), replace=False)]; out[l] = np.mean([W[int(x[1])][min(np.searchsorted(t, x[4]), len(t) - 1)] for x in h], 0) + rng.normal(0, .06, 2)
-        else: out[l] = proj[int(rng.integers(2)), l] + rng.normal(0, .11, 2)
+        else: out[l] = proj[int((l > 1) != lefty), l] + rng.normal(0, .11, 2)
     return out, 1.
 
 
@@ -61,10 +61,11 @@ class Set:
     """hands / feet: lists of dict(x, trig, mask, about, clip, side). clips: everything needed to score."""
     def __init__(s, move=0): s.move = move; s.hands = []; s.feet = []; s.clips = []
 
-    def add(s, kp, t, hits, meta, pads, rng, move=None, ready=None):
-        """One clip. hits: rows of data.pack with the clip number in front."""
-        H, F, W = ready or [x[0] for x in features(kp[None], t[None], [meta['aspect']], None if move is None else move[None])[:3]]; i = len(s.clips); lefty = meta['lefty']; rest = resting(meta, t); ks = 0 if lefty else 1
-        proj = pads; hits = hits[np.argsort(hits[:, 4])]; places = [soundcheck(rng, W, t, hits, proj, lefty) for _ in range(2)]
+    def add(s, kp, t, hits, meta, pads, rng, move=None, ready=None, tip=None):
+        """One clip. hits: rows of data.pack with the clip number in front. pads: where the knuckles are when they hit."""
+        X = None if ready else features(kp[None], t[None], [meta['aspect']], None if move is None else move[None], None if tip is None else tip[None]); H, F, W, O = ready or [X[k][0] for k in (0, 1, 2, 5)]; i = len(s.clips); lefty = meta['lefty']; rest = resting(meta, t); ks = 0 if lefty else 1
+        hits = hits[np.argsort(hits[:, 4])]; h = hits[hits[:, 1] < 2]; proj = pads + (np.median([O[int(x[1])][min(np.searchsorted(t, x[4]), len(t) - 1)] for x in h], 0) if len(h) and not meta.get('tips') else 0)      # what they drum with is above its pad then
+        places = [soundcheck(rng, W, t, hits, proj, lefty) for _ in range(2)]
         s.clips.append(dict(t=t, hits=hits, meta=meta, places=places, home=soundcheck(rng, W, t, hits, proj, lefty, False)[0], ks=ks))
         for q in (0, 1):
             h = hits[hits[:, 1] == q][:, [4, 2, 6, 7]]; tr, m, a = aim(t, h); s.hands.append(dict(x=H[q].astype('f2'), w=W[q].astype('f2'), trig=tr, mask=m, about=a, rest=rest, clip=i, side=q))
@@ -74,12 +75,12 @@ class Set:
             tr, m, a = aim(t, h); s.feet.append(dict(x=F[f].astype('f2'), trig=tr, mask=m, about=a, rest=rest, clip=i, side=f, code=code))
 
     def shard(s, p, seed=0):
-        rng = np.random.default_rng([seed, int(os.path.basename(p)[-9:-4])]); z = np.load(p); M = json.loads(str(z['meta'])); K = z['kp']; T = z['t']; n = z['n']; h = z['hits']; P = z['pads']; MV = z['move']
+        rng = np.random.default_rng([seed, int(os.path.basename(p)[-9:-4])]); z = np.load(p); M = json.loads(str(z['meta'])); K = z['kp']; T = z['t']; n = z['n']; h = z['hits']; P = z['pads']; MV = z['move']; TP = z['tip']
         tr = 'train' in os.path.basename(p); G = []
-        for j in range(len(n)): m = n[j]; mv = MV[j, :m]; k = np.flatnonzero(thin(rng, T[j, :m])) if tr else np.arange(m); c = np.cumsum(told(rng, mv) if tr else mv * s.move, 0)[k]; G.append((K[j, :m][k], T[j, :m][k], np.diff(c, axis=0, prepend=c[:1])))
+        for j in range(len(n)): m = n[j]; mv = MV[j, :m]; k = np.flatnonzero(thin(rng, T[j, :m])) if tr else np.arange(m); c = np.cumsum(told(rng, mv) if tr else mv * s.move, 0)[k]; G.append((K[j, :m][k], T[j, :m][k], np.diff(c, axis=0, prepend=c[:1]), TP[j, :m][k]))
         # all clips at once: many times faster than one by one
-        L = [len(g[1]) for g in G]; X = max(L); fill = lambda i: np.stack([np.concatenate([g[i], np.repeat(g[i][-1:], X - len(g[i]), 0)]) for g in G]); H, F, W, _, _ = features(fill(0), fill(1), [m['aspect'] for m in M], fill(2))
-        for j, g in enumerate(G): s.add(g[0], g[1], h[h[:, 0] == j], M[j], P[j], rng, ready=(H[j, :, :L[j]], F[j, :, :L[j]], W[j, :, :L[j]]))
+        L = [len(g[1]) for g in G]; X = max(L); fill = lambda i: np.stack([np.concatenate([g[i], np.repeat(g[i][-1:], X - len(g[i]), 0)]) for g in G]); H, F, W, _, _, O = features(fill(0), fill(1), [m['aspect'] for m in M], fill(2), fill(3))
+        for j, g in enumerate(G): s.add(g[0], g[1], h[h[:, 0] == j], M[j], P[j], rng, ready=(H[j, :, :L[j]], F[j, :, :L[j]], W[j, :, :L[j]], O[j, :, :L[j]]))
         return s
 
     def join(s, o):

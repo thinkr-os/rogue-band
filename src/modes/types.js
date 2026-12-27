@@ -76,7 +76,7 @@
  * @property {object} [reward] {title, picks:PerkCard[], skip:{swag,text}, reroll:{can,left}, lines:string[]} @property {object} [shop] {name, text, items:{id,kind,name,text,price,can,sold,perk?}[], reroll:{can,price}}
  * @property {object} [rest] {name, text, options:{id,name,text,can}[]} @property {object} [event] {id, name, art, text, choices:{index,text,hint,cost?,can,why?}[]} @property {object} [result] {title, text, lines:string[]}
  * @property {object} [over] {won, title, text, score, lines:{label,value}[], cash, favours, unlocks:string[], seed}
- * @typedef {Object} PerkCard @property {string} id @property {string} name @property {'common'|'uncommon'|'rare'|'legendary'|'cursed'} rarity @property {string} text @property {string} flavor @property {number} owned @property {number} max
+ * @typedef {Object} PerkCard @property {string} id @property {string} name @property {'common'|'uncommon'|'rare'|'legendary'|'cursed'|'rogue'} rarity @property {string} text @property {string} flavor @property {number} owned @property {number} max
  * @property {{id,name,icon,have:number,completes:3|5|null,bonusText:string}[]} crews
  *
  * practice: .open({meta, chart, difficulty, track}) → PracticeView · .view() · .select(from, to) section indexes · .setLoop(start, end) seconds, snaps to beats · .setSpeed(0.4..1) · .setAuto(bool, {step?, passes?})

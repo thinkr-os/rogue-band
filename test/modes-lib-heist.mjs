@@ -1,7 +1,7 @@
 import { newGame, checkView, perform, winOdds } from './modes-lib.mjs';
 import { hash } from '../src/core/rng.js';
 import { PERK } from '../src/modes/heist/perks.js';
-const RANK = { cursed: 1.4, common: 1, uncommon: 2, rare: 3.4, legendary: 5 };
+const RANK = { cursed: 1.4, common: 1, uncommon: 2, rare: 3.4, legendary: 5, rogue: 9 };
 /** Close the tab, open it again: same storage, brand new objects. Throws if the run looks any different afterwards. */
 function reopen(g, v) {
   g.profile.flush(); const again = newGame({ lib: g.lib, storage: g.storage, clock: g.clock, r: g.r, skill: g.skill }), w = again.heist.view();

@@ -7,14 +7,14 @@ import { ACTS } from './heat.js';
  * song is a decision about the run and not only about taste. `fit` returns a cost: lower suits the angle better.
  */
 export const ANGLES = [
-  { id: 'quick', name: 'In And Out', why: e => `Short. Fewer chances to be recognised: lose 30% less Cover.`, fx: { damage: .7 }, fit: e => e.dur ? Math.max(0, e.dur - 130) / 25 : 3 },
-  { id: 'fast', name: 'Getaway Tempo', why: e => `${e.bpm ? `${Math.round(e.bpm)} bpm` : 'Quick feet'}. 20% more swag.`, fx: { swag: 1.2 }, fit: e => e.bpm ? Math.max(0, 142 - e.bpm) / 12 : 3 },
+  { id: 'quick', name: 'In And Out', why: e => `Short. Less time for it to go wrong: lose 30% less Morale.`, fx: { damage: .7 }, fit: e => e.dur ? Math.max(0, e.dur - 130) / 25 : 3 },
+  { id: 'fast', name: 'Breakneck', why: e => `${e.bpm ? `${Math.round(e.bpm)} bpm` : 'Quick feet'}. 20% more swag.`, fx: { swag: 1.2 }, fit: e => e.bpm ? Math.max(0, 142 - e.bpm) / 12 : 3 },
   { id: 'nasty', name: 'High Stakes', why: () => 'The hardest one here. 45% more swag.', fx: { swag: 1.45 }, q: 1, fit: () => 0 },
-  { id: 'soft', name: 'Soft Target', why: () => 'The gentlest one here. 20% less swag.', fx: { swag: .8 }, q: 0, fit: () => 0 },
+  { id: 'soft', name: 'Easy Crowd', why: () => 'The gentlest one here. 20% less swag.', fx: { swag: .8 }, q: 0, fit: () => 0 },
   { id: 'stranger', name: 'Total Stranger', why: () => 'You have never played it. Finish it for an extra reroll.', fx: { rerolls: 1 }, ok: (e, s) => !s?.plays, fit: () => 0 },
-  { id: 'accomplice', name: 'Old Accomplice', why: (e, s) => `You know this one${s?.bestPercent ? ` (best ${Math.round(s.bestPercent)}%)` : ''}. Finish it to recover 4 Cover.`, fx: { cover: 4 }, ok: (e, s) => s?.clears > 0, fit: (e, s) => Math.max(0, 5 - s.clears) * .4 },
-  { id: 'long', name: 'The Long Con', why: () => 'Long. Plenty of time to empty the safe: 35% more swag.', fx: { swag: 1.35 }, ok: e => !e.dur || e.dur >= 225, fit: e => e.dur ? Math.max(0, 270 - e.dur) / 25 + Math.max(0, e.dur - 400) / 40 : 3 },
-  { id: 'slow', name: 'Slow Burn', why: e => `${e.bpm ? `${Math.round(e.bpm)} bpm` : 'Unhurried'}. Finish it to recover 3 Cover.`, fx: { cover: 3 }, ok: e => !e.bpm || e.bpm < 96, fit: e => e.bpm ? Math.max(0, e.bpm - 82) / 8 : 3 },
+  { id: 'accomplice', name: 'Old Friend', why: (e, s) => `You know this one${s?.bestPercent ? ` (best ${Math.round(s.bestPercent)}%)` : ''}. Finish it to recover 4 Morale.`, fx: { cover: 4 }, ok: (e, s) => s?.clears > 0, fit: (e, s) => Math.max(0, 5 - s.clears) * .4 },
+  { id: 'long', name: 'The Epic', why: () => 'Long. Plenty of time to sell shirts: 35% more swag.', fx: { swag: 1.35 }, ok: e => !e.dur || e.dur >= 225, fit: e => e.dur ? Math.max(0, 270 - e.dur) / 25 + Math.max(0, e.dur - 400) / 40 : 3 },
+  { id: 'slow', name: 'Slow Burn', why: e => `${e.bpm ? `${Math.round(e.bpm)} bpm` : 'Unhurried'}. Finish it to recover 3 Morale.`, fx: { cover: 3 }, ok: e => !e.bpm || e.bpm < 96, fit: e => e.bpm ? Math.max(0, e.bpm - 82) / 8 : 3 },
 ];
 const WHOLE = new Set(['quick', 'long']);
 export const ANGLE = Object.fromEntries(ANGLES.map(a => [a.id, a]));

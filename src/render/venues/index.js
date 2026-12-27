@@ -18,7 +18,9 @@ import { DRESSINGS, resolveDressing } from './dressing.js';
 import * as foundry from './foundry.js';
 import * as cathedral from './cathedral.js';
 import * as coast from './coast.js';
-const SETS = { foundry, cathedral, coast }, WX = ['clear', 'overcast', 'rain', 'storm', 'snow', 'fog'];
+import * as cabin from './cabin.js';
+import * as lookout from './lookout.js';
+const SETS = { foundry, cathedral, coast, cabin, lookout }, WX = ['clear', 'overcast', 'rain', 'storm', 'snow', 'fog'];
 const nameOf = (t) => typeof t === 'string' ? t : t?.name || 'high';
 /** Catalogue for menus and career, keyed by id: {id, name, blurb, capacity, indoor, variants: [{id, name, blurb, …}]} */
 export const VENUES = Object.fromEntries(Object.values(SETS).map(s => [s.meta.id, { ...s.meta, variants: DRESSINGS.filter(d => d.venue === s.meta.id) }]));
@@ -45,7 +47,7 @@ export function createVenue(id, { engine = null, materials = null, atmosphere = 
   // ---- sky into the scene, then teach the weather where the roofs are
   if (atmosphere?.attach) { if (indoor && atmosphere.keyLight) { atmosphere.keyLight.visible = false; atmosphere.keyLight.castShadow = false; } atmosphere.attach(group, { scene: scene || group }); if (!indoor && tier !== 'low') atmosphere.bakeShelter?.(group, { min: [-34, -24], max: [34, 44] }); }
   // ---- direction
-  const shots = standardShots({ ...set.camera }, anchors), show = new LightShow({ rig, fx, wall, venueId: id, lead: [anchors.lead.position.x, anchors.lead.position.y + 1.45, anchors.lead.position.z], stage: set.meta.stage, engine, house });
+  const shots = standardShots({ ...set.camera }, anchors), show = new LightShow({ rig, fx, wall, venueId: id, lead: [anchors.lead.position.x, anchors.lead.position.y + 1.45, anchors.lead.position.z], stage: set.meta.stage, engine, house, outdoor: !indoor });
   let mode = '', lastT = 0; const mark = show.c.lead.clone(), eye = new THREE.Vector3(), cast = new Performers(group, anchors); const _t = new THREE.Color();
   const venue = {
     id, name: set.meta.name, meta: set.meta, dressing: dress, group, anchors, crowdAreas: set.crowdAreas, shots, intro: set.intro, introLook: set.introLook, introFov: set.introFov, acoustics: { ...set.acoustics, ...dress.acoustics }, giBounds: set.giBounds, indoor, exposure: set.meta.exposure ?? 1,

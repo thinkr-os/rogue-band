@@ -1,5 +1,5 @@
 """The net: causal dilated convolutions over the last 257 pictures (4 s at 60 a second), one copy for hands and one for feet. Outputs per picture:
-hand: 3 triggers (0, 15, 35 ms after the hit), time of the hit (tb - t, in 50 ms), log of its spread, 5 pads, loudness = 11.   foot: the same without pads = 6."""
+hand: 3 triggers (40 ms before the hit, 10 and 30 ms after it), time of the hit (tb - t, in 50 ms), log of its spread, 5 pads, loudness = 11.   foot: the same without pads = 6."""
 import torch, torch.nn as nn, torch.nn.functional as F
 DIL = [1, 1, 2, 4, 8, 16, 32, 64]
 

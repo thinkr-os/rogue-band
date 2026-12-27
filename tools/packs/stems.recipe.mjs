@@ -1,5 +1,6 @@
-// The two nets of src/stems (which one does what: src/stems/recipe.js)
-const convert = (kind) => ({ files: [f], out, python, root }) => python(`${root}/tools/packs/weights.py`, kind, f, out);
+// The two nets of src/stems (which one does what: src/stems/recipe.js). Laid out by the code the game's own download uses; weights.py does the same with torch, for cpu.py and experiments.
+import fs from 'node:fs'; import { CONVERT } from '../../src/stems/get/convert.js';
+const convert = (kind) => ({ files, out }) => { const fd = fs.openSync(out, 'w'); for (const p of CONVERT[kind](files.map(f => new Uint8Array(fs.readFileSync(f)))).pieces()) fs.writeSync(fd, p); fs.closeSync(fd); };
 const demucs = { url: 'https://huggingface.co/adefossez/HTDemucs-6s/resolve/main/5c90dfd2.safetensors', to: 'demucs/5c90dfd2.safetensors', bytes: 54885744, sha256: 'd2a1745f0744721f6b8ca5bf469b67c651ea5ed1b52998cab033b2158609d411' };
 export default [
   { name: 'stems-guitar', title: 'Mel-Band RoFormer that finds the guitar (22.4 million weights), trained by becruily. Architecture: Wang, Lu, Won 2023; the code in this game is written from the paper and the MIT reference by Phil Wang (lucidrains/BS-RoFormer).',

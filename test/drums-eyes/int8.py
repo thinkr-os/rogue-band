@@ -2,7 +2,7 @@
 python test/drums-eyes/int8.py <run.pt> <photos folder> [people]     (Node must be on the PATH)"""
 import sys, os, json, subprocess, numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import rtm, aug, export
-torch.set_num_threads(3); pt, folder = sys.argv[1:3]; n = int(sys.argv[3]) if len(sys.argv) > 3 else 96; q = torch.load(pt, map_location='cpu', weights_only=False); body = q['kind'] == 'body'; hw = tuple(q['hw']); m = rtm.Eye(q['size'], q['K'], hw, q['mult']); m.load_state_dict(q['net']); m.eval(); T = aug.Photos(folder, test=True); torch.manual_seed(5)
+torch.set_num_threads(3); pt, folder = sys.argv[1:3]; n = int(sys.argv[3]) if len(sys.argv) > 3 else 96; q = torch.load(pt, map_location='cpu', weights_only=False); body = q['kind'] == 'body'; hw = tuple(q['hw']); m = rtm.eye(q).eval(); T = aug.Photos(folder, test=True); torch.manual_seed(5)
 ids = T.ids[np.linspace(0, len(T.ids) - 1, n).astype(int)]; X, U, C, Z, O = [], [], [], [], []
 with torch.no_grad():
     for i in range(0, n, 16):

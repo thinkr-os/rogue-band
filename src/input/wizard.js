@@ -10,8 +10,8 @@ const COPY = {
   red: ['Press RED', 'Next one down.'], yellow: ['Press YELLOW', 'The middle one.'], blue: ['Press BLUE', 'Almost there.'], orange: ['Press ORANGE', 'The one nearest the body.'],
   strumUp: ['Strum UP once', 'Flick the bar towards your chin, one clean stroke.'], strumDown: ['Strum DOWN once', 'One clean stroke towards the floor.'],
   whammy: ['Work the whammy bar', 'Push it all the way in and let it go. Twice.'], tilt: ['Hold the guitar level', 'Your normal playing position. Keep still.'],
-  star: ['Press your star power button', 'The one that unleashes Villainy when you do not want to tilt. Often SELECT or minus.'],
-  power: ['Press the CTRL / Stage Power button', 'It fires stolen powers. No such button? Skip it.'], pause: ['Press PAUSE', 'Start, plus or the menu button.'],
+  star: ['Press your star power button', 'The one that makes you go Rogue when you do not want to tilt. Often SELECT or minus.'],
+  power: ['Press the CTRL / Stage Power button', 'It fires your powers. No such button? Skip it.'], pause: ['Press PAUSE', 'Start, plus or the menu button.'],
 };
 const TILT_COPY = { raise: ['Now raise the neck and HOLD it', 'Headstock at the ceiling, like you mean it.'], lower: ['And back down', 'Return to your playing position.'] };
 

@@ -1,4 +1,4 @@
-/** Goodwell, drawn by somebody planning to rob it. 7 districts in career order. Coordinates in a 480x440 box. */
+/** Goodwell, drawn by somebody planning to play all of it. 7 districts in career order. Coordinates in a 480x440 box. */
 export const PINS = [[372, 118], [196, 74], [300, 356], [420, 226], [70, 330], [150, 214], [264, 194]];
 const K = 'var(--i1)', R = 'var(--i2)';
 const hatch = (x, y, w, h, n = 5) => { let d = ''; for (let i = 1; i < n; i++) d += `M${x} ${(y + h * i / n).toFixed(0)}L${x + w} ${(y + h * i / n - 6).toFixed(0)}`; return d; };

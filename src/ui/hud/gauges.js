@@ -47,10 +47,10 @@ export class Rock {
 
 /** Villainy: a tube of something that should not be that green. The mark halfway is where it can be used. */
 export class Tube {
-  constructor(hint) { this.hint = hint; this.fill = h('i.ht-fill'); this.word = h('b.sten', null, 'Villainy'); this.el = h('div.htube', null, h('div.ht-glass', null, this.fill, h('u')), this.word); this.v = -1; }
+  constructor(hint) { this.hint = hint; this.fill = h('i.ht-fill'); this.word = h('b.sten', null, 'Rogue'); this.el = h('div.htube', null, h('div.ht-glass', null, this.fill, h('u')), this.word); this.v = -1; }
   set(s) {
     const v = Math.round(s.starMeter * 400) / 400; if (v !== this.v) { if (v > this.v + .1 && this.v >= 0) replay(this.el, 'gulp'); this.v = v; css(this.fill, 'transform', `translateX(${((v - 1) * 100).toFixed(2)}%)`); }
-    toggle(this.el, 'ready', s.starReady && !s.starActive); toggle(this.el, 'live', s.starActive); text(this.word, s.starActive ? 'Villainy!' : s.starReady ? this.hint() : 'Villainy');
+    toggle(this.el, 'ready', s.starReady && !s.starActive); toggle(this.el, 'live', s.starActive); text(this.word, s.starActive ? 'Rogue!' : s.starReady ? this.hint() : 'Rogue');
   }
 }
 

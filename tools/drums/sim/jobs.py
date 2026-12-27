@@ -1,12 +1,12 @@
 """Writes filming jobs: who, where, which camera, what they play. Then `node tools/drums/sim/render/render.mjs <set>` films them.
-  python tools/drums/sim/jobs.py <set> --split train --minutes 60 --seconds 30 [--seed 1] [--fps 30] [--view feet] [--kinds drum,...] [--move .1]
-Per clip in test/out/drums/sim/<set>/: name.json (labels, player, camera), name.npz (t = reported time of every video frame in seconds, src = picture index, true = (frames,17,2) exact joints as in docs/DRUMS.md, move = (frames,3) the camera's own movement), name.mp4 (from the renderer), jobs/ (temporary)."""
+  python tools/drums/sim/jobs.py <set> --split train --minutes 60 --seconds 30 [--seed 1] [--fps 30] [--view feet] [--kinds drum,...] [--move .1] [--held none,sticks,sticks,pens] [--drum .7]
+Per clip in test/out/drums/sim/<set>/: name.json (labels, player, camera), name.npz (t = reported time of every video frame in seconds, src = picture index, true = (frames,17,2) exact joints as in docs/DRUMS.md, move = (frames,3) the camera's own movement, tip = (frames,2,2) the tips of the left and right stick, NaN for empty hands), name.mp4 (from the renderer), jobs/ (temporary)."""
 import sys, os, json, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from scipy.spatial.transform import Rotation
 import drumsim
-from drumsim import Sim, Player, Camera, LANES
+from drumsim import Sim, Player, Camera, LANES, tip
 from drumsim.motion import mirror
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../test/out/drums/sim'); RATE = 240.
 # directions (degrees in the panorama) with free floor in front, chosen by eye
@@ -67,9 +67,10 @@ def write_job(out, name, clip, cam, person, scale, rng, room, stamps=None, looks
     if cam.moving:   # where it looks, 120 times a second
         k = np.arange(-.5, clip.seconds + .5, 1 / 120); M = np.array([m, 1., 1.]); fa, ra, ua = cam.axes(k); job['cam']['move'] = dict(t0=-.5, rate=120, f=(fa * M).round(6).ravel().tolist(), r=(ra * m * M).round(6).ravel().tolist(), u=(ua * M).round(6).ravel().tolist(), zoom=cam.zoomed(k).round(5).tolist())
     json.dump(job, open(os.path.join(out, 'jobs', name + '.json'), 'w')); inside = lambda hh: [x for x in hh if 0 <= x['t'] <= clip.seconds]
-    np.savez_compressed(os.path.join(out, name + '.npz'), t=st, shown=tm, src=src, true=q.astype('f4'), move=cam.motion(tm).astype('f4'))
+    X = tip.of(clip, tm); X = np.full((len(tm), 2, 2), np.nan) if X is None else cam.project(X, tm)[0]
+    np.savez_compressed(os.path.join(out, name + '.npz'), tip=X.astype('f4'), t=st, shown=tm, src=src, true=q.astype('f4'), move=cam.motion(tm).astype('f4'))
     meta = dict(video=name + '.mp4', simulated=True, seconds=clip.seconds, fps=cam.fps, w=w, h=h, frames=len(tm), hits=inside(clip.hits), taps=inside(clip.taps), gestures=[g for g in clip.gestures if g['t1'] > 0 and g['t0'] < clip.seconds], sections=[[k, round(max(a, 0), 3), round(min(b, clip.seconds), 3)] for k, a, b in clip.sections if b > 0 and a < clip.seconds],
-      player={k: getattr(p, k) for k in 'H pose lefty held skill lazy grip kick tap seed A0 brake'.split()}, camera=dict(view=cam.view, exposure=cam.exposure, height=cam.h, distance=cam.d, angle=cam.az, hfov=cam.hfov, light=cam.light, drop=cam.drop, repeat=cam.repeat, moving=cam.moving, **tags), person=person, room=room['name'], source=clip.source, bitrate=job['bitrate'], lanes=LANES, **(extra or {}))
+      player={k: getattr(p, k) for k in 'H pose lefty held mind skill lazy grip kick tap seed A0 wrist brake'.split()}, camera=dict(view=cam.view, exposure=cam.exposure, height=cam.h, distance=cam.d, angle=cam.az, hfov=cam.hfov, light=cam.light, drop=cam.drop, repeat=cam.repeat, moving=cam.moving, **tags), person=person, room=room['name'], source=clip.source, bitrate=job['bitrate'], lanes=LANES, **(extra or {}))
     json.dump(meta, open(os.path.join(out, name + '.json'), 'w'), default=float); return meta
 
 
@@ -82,12 +83,12 @@ def cast(rng, split, people, ROOM, person=None, room=None):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('set'); a.add_argument('--split', default='train'); a.add_argument('--minutes', type=float, default=10); a.add_argument('--seconds', type=float, default=30); a.add_argument('--seed', type=int, default=1); a.add_argument('--fps', type=float); a.add_argument('--view'); a.add_argument('--kinds'); a.add_argument('--move', type=float, default=.1, help='share of cameras that follow the player'); a.add_argument('--first', type=int, default=0); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('set'); a.add_argument('--split', default='train'); a.add_argument('--minutes', type=float, default=10); a.add_argument('--seconds', type=float, default=30); a.add_argument('--seed', type=int, default=1); a.add_argument('--fps', type=float); a.add_argument('--view'); a.add_argument('--kinds'); a.add_argument('--move', type=float, default=.1, help='share of cameras that follow the player'); a.add_argument('--first', type=int, default=0); a.add_argument('--held', default=''); a.add_argument('--drum', type=float, default=0., help='share of clips in which they drum all the time'); a = a.parse_args()
     out = os.path.join(OUT, a.set); people = json.load(open(os.path.join(OUT, 'assets/people/people.json'))); ROOM = rooms(); sim = Sim(a.split, a.seed + 1000); n = int(np.ceil(a.minutes * 60 / a.seconds)); tot = {}
     for i in range(a.first, a.first + n):
         name = f'{a.split}-{a.seed}-{i:04d}'
         if os.path.exists(os.path.join(out, name + '.json')): continue
-        rng = np.random.default_rng([a.seed, i, {'train': 1, 'validation': 2, 'test': 3}[a.split], 77]); who, sc, body, room = cast(rng, a.split, people, ROOM); pl = Player(rng, body=body); clip = sim.clip(a.seconds, player=pl, rng=rng, kinds=a.kinds.split(',') if a.kinds else None); cam = Camera(rng, pl, view=a.view, fps=a.fps, moving=a.move); m = write_job(out, name, clip, cam, who, sc, rng, room, extra=dict(split=a.split)); print(name, who, room['name'], pl.pose, cam.view, f'{cam.fps:.0f} fps', len(m['hits']), 'hits', flush=True)
+        rng = np.random.default_rng([a.seed, i, {'train': 1, 'validation': 2, 'test': 3}[a.split], 77]); who, sc, body, room = cast(rng, a.split, people, ROOM); h = a.held.split(',') if a.held else None; pl = Player(rng, body=body, **({'held': h[i % len(h)]} if h else {})); cam = Camera(rng, pl, view=a.view, fps=a.fps, moving=a.move); tip.kit(pl, rng, cam); clip = sim.clip(a.seconds, player=pl, rng=rng, kinds=a.kinds.split(',') if a.kinds else ['drum'] if rng.random() < a.drum else None); m = write_job(out, name, clip, cam, who, sc, rng, room, extra=dict(split=a.split)); print(name, who, room['name'], pl.pose, cam.view, f'{cam.fps:.0f} fps', len(m['hits']), 'hits', flush=True)
 
 
 if __name__ == '__main__': main()

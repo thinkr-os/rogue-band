@@ -6,6 +6,8 @@ const pen = document.createElement('canvas').getContext('2d'), cache = new Map()
 const FONT = { disp: '900 100px "Grenze Gotisch"', body: '900 100px "Big Shoulders"', sten: '900 100px "Big Shoulders Stencil"', mark: '400 100px "Sedgwick Ave Display"' };
 /** Width of `text` in em for a type role. */
 export function em(text, role = 'disp') { const k = role + text; let w = cache.get(k); if (w === undefined) { pen.font = FONT[role]; w = pen.measureText(text).width / 100; if (cache.size > 4000) cache.clear(); cache.set(k, w); } return w; }
+/** Height of a capital in em for a type role. The two poster faces draw very different capitals at the same font size. */
+export function capHeight(role = 'disp') { const k = '^' + role; let w = cache.get(k); if (w === undefined) { pen.font = FONT[role]; w = (pen.measureText('H').actualBoundingBoxAscent || 65) / 100; cache.set(k, w); } return w; }
 /** Largest size (rem) at which `text` fits `width` rem on one line. */
 export const fitSize = (text, width, role, max, min = 1.25) => Math.max(min, Math.min(max, width / Math.max(.2, em(text, role) * 1.02)));
 /** Break into at most n balanced lines. */

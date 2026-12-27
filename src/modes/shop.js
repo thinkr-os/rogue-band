@@ -17,8 +17,8 @@ function meets(v, u) {
 const feat = (v, key) => { const f = FEATS[key] || DEEDS[key]; return f.have(v) >= f.n && (!f.after || feat(v, f.after)); };
 export function lockText(item, v = null) {
   const u = item.unlock || {}, out = [];
-  if (u.owns) out.push(`Made to match ${ITEM[u.owns].name}. Get that first`); if (u.level) out.push(`Reach notoriety level ${u.level}`); if (u.district) out.push(`Beat ${DISTRICT[u.district].hero.name} on ${DISTRICT[u.district].name}`.replace(' on The ', ' in the ')); if (u.heist) out.push(u.heist === 1 ? 'Pull off a Heist' : `Pull off ${u.heist} Heists`);
-  if (u.heat !== undefined) out.push(`Pull off a Heist at Heat ${u.heat}`); if (u.achievement) out.push(`Earn "${ACHIEVEMENT[u.achievement].name}": ${ACHIEVEMENT[u.achievement].text}`); if (u.daily) out.push(`Finish the daily ${u.daily} days in a row`);
+  if (u.owns) out.push(`Made to match ${ITEM[u.owns].name}. Get that first`); if (u.level) out.push(`Reach fame level ${u.level}`); if (u.district) out.push(`Beat ${DISTRICT[u.district].hero.name} on ${DISTRICT[u.district].name}`.replace(' on The ', ' in the ')); if (u.heist) out.push(u.heist === 1 ? 'Finish a Rogue Tour' : `Finish ${u.heist} Rogue Tours`);
+  if (u.heat !== undefined) out.push(`Finish a Rogue Tour at Hype ${u.heat}`); if (u.achievement) out.push(`Earn "${ACHIEVEMENT[u.achievement].name}": ${ACHIEVEMENT[u.achievement].text}`); if (u.daily) out.push(`Finish the daily ${u.daily} days in a row`);
   if (u.feat) { const f = FEATS[u.feat] || DEEDS[u.feat]; out.push(f.text + (v ? ` (${num(Math.min(f.n, Math.floor(f.have(v))))} so far)` : '')); if (f.after && !(v && feat(v, f.after))) out.push(`Needs ${ITEM[`${item.kind}:${f.after}`].name} first`); }
   return out.join('. ');
 }
@@ -37,8 +37,8 @@ export function validLook(v) { const out = {}; for (const k of SHOP_KINDS) { con
 export function claimGifts(v) { const out = []; for (const i of ALL) if ((i.gift || i.earn) && !v.owned.includes(i.id) && (i.gift ? unlocked(v, i) : meets(v, i.earn))) { v.owned.push(i.id); out.push(i.id); } return out; }
 
 /** `who`: for clothes, on whom. */
-export function itemView(v, id, who = ITEM[id]?.who) {
-  const i = ITEM[id]; if (!i) return null; const own = owns(v, id), open = own || unlocked(v, i), on = own && (isWear(i) ? !!who && wearOf(v, who, x => owns(v, x))[i.kind] === i.key : v.look[i.kind] === i.key);
+export function itemView(v, id, who = ITEM[id]?.who, wear = null) {
+  const i = ITEM[id]; if (!i) return null; const own = owns(v, id), open = own || unlocked(v, i), on = own && (isWear(i) ? !!who && (wear || wearOf(v, who, x => owns(v, x)))[i.kind] === i.key : (i.kind === 'villain' && v.roster?.list.find(c => c.id === v.roster.active)?.base || v.look[i.kind]) === i.key);
   const state = on ? 'equipped' : own ? 'owned' : !open || i.gift ? 'locked' : v.cash >= i.price ? 'buyable' : 'poor';
   return { id, kind: i.kind, key: i.key, name: i.name, text: i.text, price: i.price, priceText: i.gift ? isWear(i) ? 'Earned, not sold' : 'Not for sale' : i.price ? money(i.price) : 'Free', state, lockText: state === 'locked' ? lockText(i, v) : null, need: state === 'poor' ? i.price - v.cash : 0, fresh: open && !v.seenItems.includes(id) && (!isWear(i) || !!i.unlock || !!i.earn && own), progress: state === 'locked' ? progress(v, i.unlock) : i.earn && !own ? progress(v, i.earn) : null, earnText: i.earn && !own ? lockText({ ...i, unlock: i.earn }, v) : null, set: SETS.find(s => s.id === i.set)?.name || null };
 }
@@ -48,7 +48,7 @@ export class Shop {
   view() {
     const v = this.profile.v, shelves = SHOP_KINDS.map(k => { const items = SHOP.filter(i => i.kind === k.kind).map(i => itemView(v, i.id)); return { kind: k.kind, name: k.name, text: k.text, items, owned: items.filter(i => i.state === 'owned' || i.state === 'equipped').length, fresh: items.some(i => i.fresh) }; });
     const wants = shelves.flatMap(s => s.items).filter(i => i.state === 'poor').sort((a, b) => a.need - b.need)[0], can = shelves.flatMap(s => s.items).filter(i => i.state === 'buyable').length;
-    return { cash: v.cash, cashText: money(v.cash), shelves, owned: shelves.reduce((n, s) => n + s.owned, 0), total: SHOP.length, sets: this.sets(), tip: can ? `You can afford ${can === 1 ? 'one thing' : `${can} things`} in here.` : wants ? `${money(wants.need)} short of ${wants.name}.` : 'You own everything worth stealing.' };
+    return { cash: v.cash, cashText: money(v.cash), shelves, owned: shelves.reduce((n, s) => n + s.owned, 0), total: SHOP.length, sets: this.sets(), tip: can ? `You can afford ${can === 1 ? 'one thing' : `${can} things`} in here.` : wants ? `${money(wants.need)} short of ${wants.name}.` : 'You own everything. Buy a bigger van.' };
   }
   item(id) { return itemView(this.profile.v, id); }
   buy(id) {
@@ -56,7 +56,7 @@ export class Shop {
     if (i.state === 'owned' || i.state === 'equipped') return { ok: false, text: 'You already own it.' }; if (i.state === 'locked') return { ok: false, text: i.lockText || 'Not for sale.' }; if (i.state === 'poor') return { ok: false, text: `You are ${money(i.need)} short.` };
     const waiting = () => lockedItems(p.v).filter(x => !isWear(x)).length, locked = waiting(); p.v.owned.push(id); p.addCash(-i.price, i.name); const achievements = p.checkAchievements(), more = locked - waiting(); p.save(); p.emit('change'); return { ok: true, text: `${i.name} is yours.${more > 0 ? ` ${more > 1 ? `${more} things` : 'Something'} to go with it just came in.` : ''}`, achievements };
   }
-  equip(id) { const p = this.profile, i = isWear(ITEM[id]) ? null : ITEM[id]; if (!i || !owns(p.v, id)) return { ok: false, text: i ? 'You do not own that yet.' : 'There is no such thing.' }; p.v.look[i.kind] = i.key; p.touch(); p.emit('look', p.look()); p.emit('change'); return { ok: true, text: `${i.name}, on.` }; }
+  equip(id) { const p = this.profile, i = isWear(ITEM[id]) ? null : ITEM[id]; if (!i || !owns(p.v, id)) return { ok: false, text: i ? 'You do not own that yet.' : 'There is no such thing.' }; const c = i.kind === 'villain' && p.roster?.active; if (c) return p.roster.change(c.id, { base: i.key }); p.v.look[i.kind] = i.key; p.touch(); p.emit('look', p.look()); p.emit('change'); return { ok: true, text: `${i.name}, on.` }; }
   /** Every guitar with the board, notes and flames made for it. */
   sets() { const v = this.profile.v; return SETS.map(s => { const mine = s.items.filter(id => owns(v, id)); return { ...s, items: [...s.items], owned: mine.length, total: s.items.length, complete: mine.length === s.items.length, worn: s.items.every(id => v.look[ITEM[id].kind] === ITEM[id].key) }; }); }
   /** Puts on every piece of a set that is owned. */
@@ -67,21 +67,25 @@ export class Shop {
 
 /** The wardrobe: who wears what. Buying goes through the same till as everything else. */
 export class Closet {
-  constructor({ profile, shop }) { this.profile = profile; this.shop = shop; }
+  constructor({ profile, shop, char = null }) { this.profile = profile; this.shop = shop; this.char = char; }
+  /** The same rails for one of the saved characters, on whatever body they try. */
+  for(char) { return new Closet({ profile: this.profile, shop: this.shop, char }); }
+  /** Whose clothes these are: a saved character's, or those of one of the seven when the machine plays them. Without for(), the body of whoever plays here is them. */
+  #whose(who) { const R = this.profile.roster, c = this.char ? R?.get(this.char) : R?.active; return c && (this.char || c.base === who) ? c : null; }
   /** What somebody has on: {body, head, extra, dye, pattern}. */
-  wearing(who) { const v = this.profile.v; return wearOf(v, who, id => owns(v, id)); }
+  wearing(who) { const v = this.profile.v, c = this.#whose(who); if (c) return this.profile.roster.wearing(c, who); return wearOf(v, who, id => owns(v, id)); }
   /** Everything there is for one character, a rail per slot. */
   view(who) {
-    const v = this.profile.v, rails = WEAR_KINDS.map(k => { const items = Object.keys(choices(who, k.kind)).map(key => itemView(v, wearId(who, k.kind, key), who)); return { ...k, items, owned: items.filter(i => i.state === 'owned' || i.state === 'equipped').length, fresh: items.some(i => i.fresh) }; });
-    return { who, name: ITEM[`villain:${who}`].name, cash: v.cash, cashText: money(v.cash), wear: this.wearing(who), rails, owned: rails.reduce((n, r) => n + r.owned, 0), total: rails.reduce((n, r) => n + r.items.length, 0) };
+    const v = this.profile.v, wear = this.wearing(who), rails = WEAR_KINDS.map(k => { const items = Object.keys(choices(who, k.kind)).map(key => itemView(v, wearId(who, k.kind, key), who, wear)); return { ...k, items, owned: items.filter(i => i.state === 'owned' || i.state === 'equipped').length, fresh: items.some(i => i.fresh) }; });
+    return { who, name: ITEM[`villain:${who}`].name, cash: v.cash, cashText: money(v.cash), wear, rails, owned: rails.reduce((n, r) => n + r.owned, 0), total: rails.reduce((n, r) => n + r.items.length, 0) };
   }
   buy(id) { return this.shop.buy(id); }
   wear(who, id) {
     const p = this.profile, i = ITEM[id]; if (!isWear(i) || !PIECES[who] || i.who && i.who !== who) return { ok: false, text: i?.who ? `That was made for ${ITEM[`villain:${i.who}`].name}.` : 'There is no such thing.' }; if (!owns(p.v, id)) return { ok: false, text: 'You do not own that yet.' };
-    p.v.wardrobe[who] = { ...this.wearing(who), [i.kind]: i.key }; this.#changed(); return { ok: true, text: `${i.name}, on.` };
+    const c = this.#whose(who), wear = { ...this.wearing(who), [i.kind]: i.key }; if (c) p.roster.setWear(c, who, wear); else { p.v.wardrobe[who] = wear; this.#changed(); } return { ok: true, text: `${i.name}, on.` };
   }
   /** Back to what they always wore. */
-  reset(who) { delete this.profile.v.wardrobe[who]; this.#changed(); return { ok: true, text: 'As you were.' }; }
+  reset(who) { const c = this.#whose(who); if (c) this.profile.roster.setWear(c, who, null); else { delete this.profile.v.wardrobe[who]; this.#changed(); } return { ok: true, text: 'As you were.' }; }
   #changed() { const p = this.profile; p.touch(); p.emit('look', p.look()); p.emit('change'); }
   /** Clears the "new" marks of one rail. */
   markSeen(who, kind) { const v = this.profile.v; for (const i of CLOTHES) if (i.kind === kind && (!i.who || i.who === who) && (owns(v, i.id) || unlocked(v, i)) && !v.seenItems.includes(i.id)) v.seenItems.push(i.id); this.profile.touch(); }

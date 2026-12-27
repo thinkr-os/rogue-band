@@ -140,7 +140,7 @@ class Motion:
             H.a.to(Td, Ti, 0., float(aa[i]), 2.); Tw = Ti + p.wlate * min(Di / .15, 1); Dw = Tw - Td; bw = float(np.clip(brake[i] + p.wlate - p.wlag * min(Di / .15, 1), .076 * Dw, .32 * Dw)); H.b.to(Td, Tw, 0., float(a_for_brake(bw / Dw)), 2.)
             if p.hook: base.to(Ti - .012, Ti + .09, P + V(q * p.hook, 0, p.hook * .5), 1.2, 2.)
             pk = float(Ai / Di * _peak(aa[i]))
-            s.hits.append(dict(t=float(Ti), tb=float(Ti - brake[i]), ti=float(ti[i]), lane=int(lane[i]), limb='LR'[h], vel=float(np.clip(vel[i], 0, 1)), h=float(Ai), v=pk, gap=float(min(g[i], 9)), care=bool(Ai > .03 and vel[i] > .12)))
+            s.hits.append(dict(t=float(Ti), tb=float(Ti - brake[i]), ti=float(ti[i]), lane=int(lane[i]), limb='LR'[h], vel=float(np.clip(vel[i], 0, 1)), h=float(Ai), v=pk, gap=float(min(g[i], 9)), care=bool(Ai > (.012 if p.mind == 'tip' else .03) and vel[i] > .12)))
             s.rec[h].append((Ti, pk)); prevT, prevP = Ti, P
         H.to(prevT + p.dwell + .01, prevT + p.dwell + .3, max(p.hover, .05) * p.A0 * .4)
         if t1 - prevT > 1.2: s._rest(h, prevT + R.uniform(.5, 1.1), prevT + R.uniform(1.2, 1.9))

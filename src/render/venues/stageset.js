@@ -43,7 +43,7 @@ export function backline(k, { w, d, amps = 'wall', kit = true, monitors = 4, cas
 export function ampRack(k) { k.box('laminate', .56, 1.05, .5, 0, 0, 0, { c: .008 }); k.box('steel_dark', .48, .96, .01, 0, .045, .25, { c: .002 }); for (let i = 0; i < 9; i++) { const y = .08 + i * .1; k.box('plastic', .46, .085, .015, 0, y, .252, { c: .003 }); const g = k.mats.glow('rack' + (i % 3), color([0x30a0ff, 0xff3010, 0xffa020][i % 3]).mul(5), [0x30a0ff, 0xff3010, 0xffa020][i % 3], 5); for (let j = 0; j < 4; j++) k.box(g, .012, .006, .003, -.18 + j * .03, y + .05, .267, { c: .0005 }); k.box(g, .07, .025, .002, .1, y + .035, .267, { c: .0005 }); for (const x of [-.215, .215]) k.add('steel_bare', cyl(.004, .003, 6, { c: 0 }), x, y + .04, .26, Math.PI / 2); } }
 
 /** Standard touring rig on three trusses. Positions are truss centre lines; returns nothing, fills rig groups. */
-export function hangRig(k, rig, { w, front, mid, back, lead = [0, 2.7, -2], sideX = w / 2 + .5, floorZ = -7.7, low = false, blinders = 4, barsOn = 'riser', side = true, spots = 10, mids = 6 }) {
+export function hangRig(k, rig, { w, front, mid, back, lead = [0, 2.7, -2], sideX = w / 2 + .5, floorZ = -7.7, low = false, blinders = 4, barsOn = 'riser', side = true, spots = 10, mids = 6, follow = [3.4, front.y + .2, front.z + 9] }) {
   const D = DECK, n = low ? .6 : 1, N = (x) => Math.max(2, Math.round(x * n / 2) * 2), sp = (i, m, span) => (m > 1 ? (i / (m - 1) - .5) : 0) * span;
   const S = N(spots), M = N(mids), hy = .32; // clamp drop below truss centre
   for (let i = 0; i < S; i++) rig.add('spot', 'back', [sp(i, S, back.len * .92), back.y - hy, back.z], [sp(i, S, w), 0, 8], { priority: 5 - Math.abs(sp(i, S, 2)), hero: 1.2, shadow: i === (S >> 1) - 2 || i === (S >> 1) + 1 }); for (let i = 0; i < M; i++) rig.add('spot', 'mid', [sp(i, M, mid.len * .86), mid.y - hy, mid.z], [sp(i, M, w * .8), D, -3], { priority: 4, shadow: i === (M >> 1), hero: 1.6 });
@@ -53,7 +53,7 @@ export function hangRig(k, rig, { w, front, mid, back, lead = [0, 2.7, -2], side
   for (let i = 0; i < blinders; i++) rig.add('blinder', 'blind', [sp(i, blinders, front.len * .9), front.y - .55, front.z - .1], [sp(i, blinders, w * 1.4), 1.5, 14], { priority: i === 1 || i === 2 ? 3 : 1, gi: .4 }); for (let i = 0; i < 4; i++) rig.add('strobe', 'strobe', [sp(i, 4, back.len * .8), back.y - .5, back.z + .3], [sp(i, 4, w), D + 1, 4], { priority: i === 1 || i === 2 ? 2 : -1, gi: .5 });
   if (side) for (const s of [-1, 1]) for (const [j, y] of [[0, D + 1.0], [1, D + 2.4]]) rig.add(j ? 'wash' : 'par', 'side', [s * sideX, y, -3.2 - j * .9], [-s * .5, D + 1.1, -2.6], { mount: 'side', mountQ: undefined, priority: 3 - j, beam: .3 });
   const Fl = N(6); for (let i = 0; i < Fl; i++) rig.add('spot', 'floor', [sp(i, Fl, w * .86), D + .12, floorZ], [sp(i, Fl, w), 8, 0], { mount: 'floor', priority: 2.5 });
-  for (const x of [-1, 1]) rig.add('follow', 'follow', [x * 3.4, front.y + .2, front.z + 9], lead, { priority: x > 0 ? 7 : -1, hero: 4, shadow: false, light: x > 0, beam: .5 });
+  for (const x of [-1, 1]) rig.add('follow', 'follow', [x * follow[0], follow[1], follow[2]], lead, { priority: x > 0 ? 7 : -1, hero: 4, shadow: false, light: x > 0, beam: .5 });
   if (barsOn === 'riser') { for (const x of [-.7, .7]) rig.add('batten', 'bar', [x, D + .27, A_Z + 1.27], [x, D + .27, 20], { len: 1.25, priority: 1.5 }); }
 }
 const A_Z = -6.05;

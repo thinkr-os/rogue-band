@@ -32,6 +32,6 @@ export class DuelCard {
 /** Co-op: one score, one crowd, one tank. */
 export class CoopCard {
   constructor(hint) { this.score = new Score(); this.stars = new Stars(); this.rock = new Rock(); this.tube = new Tube(hint); this.note = h('div.hd-lt'); this.el = h('div.hb.hcoop', null, h('div.hl-score', null, this.score.el), this.stars.el, this.tube.el, this.rock.el, this.note); }
-  set(st, dt, names) { this.score.set(st.score, dt); this.stars.set(st.stars, st.starProgress); this.tube.set(st); this.rock.set(st.rock, st.rock < .28 ? 'red' : st.rock > .66 ? 'green' : 'yellow', dt); text(this.note, st.down[0] || st.down[1] ? `${names[st.down[0] ? 0 : 1]} is down. Villainy or any power gets them up` : st.locked ? 'Locked in: everything pays 10% more' : ''); toggle(this.note, 'alarm', st.down[0] || st.down[1]); }
+  set(st, dt, names) { this.score.set(st.score, dt); this.stars.set(st.stars, st.starProgress); this.tube.set(st); this.rock.set(st.rock, st.rock < .28 ? 'red' : st.rock > .66 ? 'green' : 'yellow', dt); text(this.note, st.down[0] || st.down[1] ? `${names[st.down[0] ? 0 : 1]} is down. Going Rogue or any power gets them up` : st.locked ? 'Locked in: everything pays 10% more' : ''); toggle(this.note, 'alarm', st.down[0] || st.down[1]); }
 }
 export { Digits, num };

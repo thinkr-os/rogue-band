@@ -6,7 +6,7 @@ Bug reports, fixes and new ideas are welcome. For anything big, open an issue fi
 
 **House rules**
 
-- The game is one HTML file that runs from the disk, offline. No servers, no accounts, no tracking. The game never sends anything anywhere.
+- The game is one HTML file that runs from the disk, offline. No servers, no accounts, no tracking. The game never sends anything anywhere. It only fetches something when the player presses a button for it (Better Notes).
 - Nothing may stall a frame while a song plays.
 - **Never commit music**, stems, lyrics or charts of real songs, and no model files. Tests use made-up songs.
 - Only add art, sounds, fonts, data or code you may share under the GPL, and list it in `THIRD-PARTY.md`. No logos, characters or songs from other games.

@@ -9,7 +9,7 @@ import { keyName } from './words.js';
  */
 const SKULL = new Path2D('M24 3C12.500 3 5 10.800 5 21c0 5.400 2.300 9.300 6 12v6.500C11 42 12.600 44 15 44h18c2.400 0 4-2 4-4.500V33c3.700-2.700 6-6.600 6-12C43 10.800 35.500 3 24 3ZM16 18c3.300 0 5.700 2.300 5.700 5.500S19.300 29 16 29s-5.700-2.200-5.700-5.500S12.700 18 16 18Zm16 0c3.300 0 5.700 2.300 5.700 5.500S35.300 29 32 29s-5.700-2.200-5.700-5.500S28.700 18 32 18Zm-8 9 3.400 6.500h-6.800L24 27Zm-6.500 10h2.600v7h-2.600v-7Zm5.200 0h2.600v7h-2.600v-7Zm5.200 0h2.600v7h-2.600v-7Z');
 const BONES = [[J.hipL, J.kneeL], [J.kneeL, J.ankleL], [J.ankleL, J.toeL], [J.hipR, J.kneeR], [J.kneeR, J.ankleR], [J.ankleR, J.toeR], [J.shoulderL, J.hipL], [J.shoulderR, J.hipR], [J.hipL, J.hipR], [J.shoulderL, J.shoulderR], [J.shoulderL, J.elbowL], [J.elbowL, J.wristL], [J.shoulderR, J.elbowR], [J.elbowR, J.wristR]];
-const INK = '#0b0a0c', BONE = '#efe6d2', BLOOD = '#ff3019', TAU = Math.PI * 2;
+const INK = '#0b0a0c', BONE = '#efe6d2', BLOOD = '#ff3019', WOOD = '#d9a45b', TAU = Math.PI * 2;
 /** Where a pad's name goes, so that no two sit on top of each other: above the high ones, below the low ones. */
 const NAME_UP = [false, false, true, true, false];
 export class CamView {
@@ -46,12 +46,14 @@ export class CamView {
   #bones(g) {
     const b = this.body, u = Math.min(.03, b.sw * .1) * (this.small ? 1.5 : 1), J_ = (i) => b.joint(i), line = (p, q, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); };
     for (const pass of [0, 1]) for (const [i, j] of BONES) { const p = J_(i), q = J_(j), c = Math.min(p.c, q.c); if (c < .2) continue; g.globalAlpha = c < SEE ? .3 : pass ? .95 : .8; line(p, q, pass ? u * .62 : u * 1.35, pass ? BONE : INK); }
-    g.globalAlpha = 1; for (const n of ['L', 'R']) {
-      const hand = b.end('hand' + n); if (hand.c > SEE) {      // the beater sits where the game looks: a drawn stick made players hit with its tip, half a drum away from the hand that counts
-        const r = b.sw * .17; g.fillStyle = INK; g.beginPath(); g.arc(hand.x, hand.y, r * 1.3, 0, TAU); g.fill(); g.fillStyle = BLOOD; g.beginPath(); g.arc(hand.x, hand.y, r, 0, TAU); g.fill(); g.fillStyle = BONE; g.beginPath(); g.arc(hand.x - r * .3, hand.y - r * .32, r * .26, 0, TAU); g.fill();
-      }
-    }
+    g.globalAlpha = 1; for (let q = 0; q < 2; q++) this.#stick(g, b.stick(q));
     const n = J_(J.nose); if (n.c > SEE) { const s = b.sw * (this.small ? .82 : .74) / 48; g.save(); g.translate(n.x - 24 * s, n.y - 25 * s); g.scale(s, s); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(SKULL); g.fillStyle = INK; g.fillRect(9, 16, 30, 24); g.fillStyle = BONE; g.fill(SKULL, 'evenodd'); g.restore(); }
+  }
+  /** What the drum has to feel is the red tip: of the stick in the hand, or of one that is drawn into an empty hand and goes where a real one would. The game counts the same point (src/drums/strike/features.js). */
+  #stick(g, k) {
+    if (k.c <= SEE) return; const w = this.body.sw * (this.small ? .1 : .075), dx = k.tx - k.x, dy = k.ty - k.y, l = Math.hypot(dx, dy) || 1e-6, nx = -dy / l, ny = dx / l, bx = k.x - dx * .3, by = k.y - dy * .3, shape = (a, z) => { g.beginPath(); g.moveTo(bx + nx * a, by + ny * a); g.lineTo(k.tx + nx * z, k.ty + ny * z); g.arc(k.tx, k.ty, z, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); g.lineTo(bx - nx * a, by - ny * a); g.closePath(); };
+    if (!k.held) { g.fillStyle = INK; shape(w * .95, w * .7); g.fill(); g.fillStyle = WOOD; shape(w * .6, w * .36); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(k.x, k.y, w * 1.25, 0, TAU); g.fill(); g.fillStyle = BONE; g.beginPath(); g.arc(k.x, k.y, w * .85, 0, TAU); g.fill(); }
+    const r = this.body.sw * (this.small ? .13 : .1); g.fillStyle = INK; g.beginPath(); g.arc(k.tx, k.ty, r * 1.4, 0, TAU); g.fill(); g.fillStyle = BLOOD; g.beginPath(); g.arc(k.tx, k.ty, r, 0, TAU); g.fill(); g.fillStyle = BONE; g.beginPath(); g.arc(k.tx - r * .3, k.ty - r * .32, r * .28, 0, TAU); g.fill();
   }
   #pad(g, l, now) {
     const b = this.body, p = b.pad(l), col = drumHex(l, this.rig.S.get('colorblind')), cym = l === 1 || l === 3, over = b.over(l), hot = this.hot[l], tgt = this.target === l, dim = this.target !== null && !tgt; this.glow[l] += (over - this.glow[l]) * .4; const beat = tgt ? this.calm ? .5 : .5 + .5 * Math.sin(now / 95) : 0, lit = Math.max(this.glow[l] * .55, hot, tgt ? .28 + beat * .2 : 0), lw = Math.max(.004, b.sw * .035) * (this.small ? 1.5 : 1), sink = hot * p.ry * .5;
@@ -68,7 +70,7 @@ export class CamView {
   /** Text is laid out in canvas pixels: fonts of a few hundredths of a unit are not a thing. */
   #word(g, t, x, y, size) { const S = this.S; g.save(); g.scale(1 / S, 1 / S); g.font = `900 ${Math.max(12, size * S).toFixed(1)}px "Big Shoulders Stencil", "Big Shoulders", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = Math.max(3, size * S * .24); g.strokeStyle = INK; const s = t.toUpperCase(); g.strokeText(s, x * S, y * S); g.fillStyle = BONE; g.fillText(s, x * S, y * S); g.restore(); }
   #kick(g, now) {
-    const b = this.body, mode = this.rig.kick, k = b.kick(mode), hot = this.hot[KICK], tgt = this.target === KICK, dim = this.target !== null && !tgt, lw = Math.max(.004, b.sw * .035) * (this.small ? 1.5 : 1); if (this.lanes && !this.lanes.includes(KICK)) return; const y = Math.min(k.y, this.low - b.sw * .09) + hot * .008, hgt = b.sw * .13, beat = tgt ? this.calm ? .5 : .5 + .5 * Math.sin(now / 95) : 0;
+    const b = this.body, mode = this.rig.kick, k = b.kick(mode), hot = this.hot[KICK], tgt = this.target === KICK, dim = this.target !== null && !tgt, lw = Math.max(.004, b.sw * .035) * (this.small ? 1.5 : 1); if (mode === 'self' || this.lanes && !this.lanes.includes(KICK)) return; const y = Math.min(k.y, this.low - b.sw * .09) + hot * .008, hgt = b.sw * .13, beat = tgt ? this.calm ? .5 : .5 + .5 * Math.sin(now / 95) : 0;
     g.globalAlpha = dim ? .28 : 1; if (mode === 'knee' && k.ok) { g.beginPath(); g.ellipse(k.x, k.y, k.rx, k.rx * .62, 0, 0, TAU); g.lineWidth = lw * 2.4; g.strokeStyle = INK; g.stroke(); g.lineWidth = lw * (1.1 + hot + beat * .6); g.strokeStyle = BONE; g.stroke(); g.globalAlpha *= .12 + hot * .7 + beat * .2; g.fillStyle = BONE; g.fill(); g.globalAlpha = dim ? .28 : 1; if (this.names && !dim) this.words.push(['Kick', k.x, k.y + k.rx * .95, this.#size(tgt)]); g.globalAlpha = 1; return; }
     g.fillStyle = INK; g.fillRect(k.x - k.rx - lw, y - hgt / 2 - lw, k.rx * 2 + lw * 2, hgt + lw * 2); g.globalAlpha *= .6 + Math.max(hot, beat) * .4; g.fillStyle = BONE; g.fillRect(k.x - k.rx, y - hgt / 2, k.rx * 2, hgt); g.globalAlpha = dim ? .28 : 1;
     if (this.names && !dim) { const size = this.#size(tgt); this.words.push([mode === 'key' ? `Kick: ${keyName(this.rig.S.get('drumKickKey'))}` : 'Kick', k.x, y - hgt / 2 - size * .6, size]); } g.globalAlpha = 1;

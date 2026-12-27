@@ -18,6 +18,7 @@ import { Run, wire } from './dungeon/index.js';
 import { createTrainer } from './training/index.js';
 import { createUI } from './ui/index.js';
 import { createStems } from './stems/index.js';
+import { createExtras } from './stems/get/index.js';
 import { Lyrics } from './lyrics/index.js';
 import { createFinder } from './lyrics/finder.js';
 import { LYRICS } from './ui/lyrics/index.js';
@@ -34,14 +35,15 @@ import { createDrums } from './drums/index.js';
 
 const el = (id) => Object.assign(document.body.appendChild(document.createElement('div')), { id });
 const stage = el('stage'), root = el('ui');
-const library = createLibrary(), input = createInput(), audio = createAudio(), profile = modes.createProfile();
+const library = createLibrary(), input = createInput(), audio = createAudio(), profile = modes.createProfile(); profile.people();
 /** The dungeon needs threats, doors and locks drawn on the neck. Until the highway does that, the first Heist stays. */
 const asked = (k) => new URLSearchParams(location.search).has(k), DUNGEON = asked('dungeon');
 /** The band, singing and drums. ?solo leaves them out, should they ever get in the way. */
 const BAND = !asked('solo');
 const heist = DUNGEON ? new Run({ profile, library }) : new modes.Heist({ profile, library }), trainer = createTrainer({ audio, library, profile, analyzeSong: (id) => app.analyse(id) });
 const stems = createStems({ settings }), lyrics = new Lyrics({ library, finder: createFinder({ library, stems }) }), ingest = createIngest({ library, stems, lyrics, settings });
-const app = new App({ stage, modes, trainer, ingest, createKit, createVocalLane, createDrumHighway, ear: BAND ? createEar({ audio, settings }) : null, drums: BAND ? createDrums({ input, audio, settings }) : null, // neither opens anything until somebody asks for it
+const extras = createExtras(); extras.look().catch(e => console.warn('extras', e));
+const app = new App({ stage, modes, trainer, ingest, extras, createKit, createVocalLane, createDrumHighway, ear: BAND ? createEar({ audio, settings }) : null, drums: BAND ? createDrums({ input, audio, settings }) : null, // neither opens anything until somebody asks for it
   library, input, audio, profile, analyzeSong, createLive, game, createEngine, createMaterials, createHighway, VENUES, createVenue, createAtmosphere, createBand, createCrowd, sculptBand, createCloset, warm,
   career: new modes.Career({ profile, library }), heist, practice: new modes.Practice({ profile, library }) });
 app.modes = modes; app.game = game; if (DUNGEON) wire(app, heist, { auto: true });

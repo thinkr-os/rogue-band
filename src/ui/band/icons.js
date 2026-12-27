@@ -2,6 +2,7 @@ import { svg } from '../core/dom.js';
 import { mark as house } from '../drums/art.js';
 /** Marks the print shop had no block for. Same grid and weight as art/icons.js. */
 const I = {
+  plus: 'M20 4h8v16h16v8H28v16h-8V28H4v-8h16Z',
   piano: 'M4 8h40v32H4V8Zm5 5v22h6V26h-2V13H9Zm12 0v13h-2v9h10v-9h-2V13h-6Zm14 0v13h-2v9h6V13h-4Z',
   bass: 'M33 2l12 5-2 5-5-1-10 14c6 4 7 11 2 16-6 6-15 7-22 3-6-4-6-13-1-18 4-4 9-5 13-4L31 8l2-6ZM18 27a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z',
   keyboard: 'M2 12h44v26H2V12Zm5 5v5h5v-5H7Zm9 0v5h5v-5h-5Zm9 0v5h5v-5h-5Zm9 0v5h7v-5h-7ZM7 26v7h6v-7H7Zm10 0v7h15v-7H17Zm19 0v7h5v-7h-5Z',

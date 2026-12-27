@@ -15,6 +15,7 @@ import { PART_NAME } from '../ui/band/words.js';
  *   input   the InputManager's player number of their neck once arrange() has dealt them (0 or 1), -1 for camera and microphones
  *   here    false while their instrument is gone. Nobody is thrown out for a flat battery
  *   who     their character in Heists, once they have picked one
+ *   char    which of the saved characters they are (people/roster.js), '' for a guest. Nobody is two people, and no two people are the same one
  *   host    the first one who ever sat down: the owner of the profile
  *
  * Who may sit where, colours and names: LineUp of ui/band, which `line` hands to the band page, so there is one list and not two.
@@ -29,12 +30,27 @@ export class Room extends Emitter {
     super(); this.profile = profile; this.settings = settings; this.input = input;
     // The first time there is a room, the band that used to be remembered by the band page moves in.
     const v = this.#save = (profile?.v ? profile.v.room ??= empty() : empty()), old = v.places.length ? v.places : (settings?.get?.('bandLineup') || []).filter(Boolean), names = [...new Set([...v.names, ...(settings?.get?.('bandNames') || [])])];
-    this.line = new LineUp({ saved: old, names, you: profile?.v?.name || '', difficulty: settings?.get?.('lastDifficulty') }); this.#n = v.n; old.slice(0, 4).forEach((s, i) => { const x = this.line.places[i]; if (x) this.#mark(x, s); });
+    this.line = new LineUp({ saved: old, names, you: profile?.v?.name || '', difficulty: settings?.get?.('lastDifficulty') }); this.#n = v.n; old.slice(0, 4).forEach((s, i) => { const x = this.line.places[i]; if (x) this.#mark(x, s); }); this.#tidy();
+    profile?.on?.('character', e => this.#character(e));
   }
-  #mark(seat, s = {}) { seat.id = s.id || `p${++this.#n}`; seat.frets = [3, 4, 5].includes(s.frets) ? s.frets : 0; seat.host = !!s.host || !this.line.seats.some(x => x !== seat && x.host); seat.here = !seat.ghost; seat.sure = !!s.sure; seat.who = s.who || ''; return seat; }
+  #mark(seat, s = {}) { seat.id = s.id || `p${++this.#n}`; seat.frets = [3, 4, 5].includes(s.frets) ? s.frets : 0; seat.host = !!s.host || !this.line.seats.some(x => x !== seat && x.host); seat.here = !seat.ghost; seat.sure = !!s.sure; seat.who = s.who || seat.who || ''; seat.char = s.char || seat.char || ''; if (seat.host && !seat.ghost && !seat.char) this.#be(seat, this.cast?.active); return seat; }
+
+  // ---------- as whom
+  /** The saved characters, once there are any. */
+  get cast() { const r = this.profile?.roster; return r?.list.length ? r : null; }
+  #be(seat, c) { if (!c) { seat.char = ''; return; } seat.char = c.id; seat.name = c.name; seat.who = c.base; }
+  /** Which characters somebody could still be: everyone nobody else is right now. */
+  spare(id = '') { const used = new Set(this.line.seated.filter(s => s.id !== id).map(s => s.char)); return (this.cast?.list || []).filter(c => !used.has(c.id)); }
+  /** Somebody retired, was renamed, or the owner of the save is somebody else now. */
+  #character({ id, what }) {
+    const c = this.cast?.get(id), S = this.line.seats; if (what === 'active') { const me = S.find(s => s.host); if (me && me.char !== id) { const other = S.find(s => s !== me && s.char === id); if (other) this.#be(other, null); this.#be(me, c); } } else for (const s of S) if (s.char === id) { if (what === 'gone') { this.#be(s, null); s.name = ''; } else if (what === 'name') s.name = c.name; else s.who = c.base; }
+    this.#changed();
+  }
+  /** After every change: characters who are gone leave nobody behind, and whoever sits here now is asked before whoever sat here last time. */
+  #tidy() { const R = this.cast, used = new Set(); for (const s of [...this.line.seated, ...this.line.ghosts]) { const c = s.char && R?.get(s.char); if (!c || used.has(c.id)) s.char = ''; else { used.add(c.id); s.name = c.name; } } }
 
   // ---------- who is here
-  #view(seat) { const i = this.line.places.indexOf(seat); let input = -1; if (neck(seat)) input = this.#necks().indexOf(seat); return { id: seat.id, name: this.line.title(i), colour: seat.color, hex: inkHex(seat.color), part: seat.part, difficulty: seat.difficulty, frets: seat.frets, noFail: !!seat.noFail, kind: seat.kind, input, device: seat.device, label: seat.label, here: !!seat.here, host: !!seat.host, who: seat.who || '' }; }
+  #view(seat) { const i = this.line.places.indexOf(seat); let input = -1; if (neck(seat)) input = this.#necks().indexOf(seat); return { id: seat.id, name: this.line.title(i), colour: seat.color, hex: inkHex(seat.color), part: seat.part, difficulty: seat.difficulty, frets: seat.frets, noFail: !!seat.noFail, kind: seat.kind, input, device: seat.device, label: seat.label, here: !!seat.here, host: !!seat.host, who: seat.who || '', ...(seat.char ? { char: seat.char } : {}) }; }
   /** Necks in the order the InputManager knows them. The first two places with a guitar or the keyboard; LineUp never seats a third. */
   #necks() { return this.line.seated.filter(neck); }
   get people() { return this.line.seated.map(s => this.#view(s)); }
@@ -68,9 +84,9 @@ export class Room extends Emitter {
   /** Whoever left earlier this evening and takes up the same thing again is the same person: name, level, character, and their place in a Heist. */
   #again(r) {
     const s = r.seat, k = s.kind + ':' + s.device, old = this.#left.get(k), i = this.line.places.indexOf(s); if (!old || this.line.seats.some(x => x.id === old.id)) return; this.#left.delete(k); r.back = true;
-    s.id = old.id; s.difficulty = old.difficulty; s.frets = old.frets; s.noFail = old.noFail; s.who = old.who; if (this.line.parts(i).includes(old.part)) s.part = old.part; if (!this.line.seats.some(x => x !== s && x.color === old.color) && (old.part === s.part)) s.color = old.color; if (old.name) this.line.rename(i, old.name);
+    s.id = old.id; s.difficulty = old.difficulty; s.frets = old.frets; s.noFail = old.noFail; s.who = old.who; s.char = this.spare(s.id).some(c => c.id === old.char) ? old.char : ''; if (this.line.parts(i).includes(old.part)) s.part = old.part; if (!this.line.seats.some(x => x !== s && x.color === old.color) && (old.part === s.part)) s.color = old.color; if (old.name) this.line.rename(i, old.name);
   }
-  leave(id) { const L = this.line, i = L.places.findIndex(s => s && s.id === id); if (i < 0) return null; const s = L.places[i], person = this.#view(s); this.#left.set(s.kind + ':' + s.device, { ...s }); L.leave(i); if (s.host) { const next = L.seated[0]; if (next) next.host = true; } this.#changed(); this.emit('leave', { person }); return person; }
+  leave(id) { const L = this.line, i = L.places.findIndex(s => s && s.id === id); if (i < 0) return null; const s = L.places[i], person = this.#view(s); this.#left.set(s.kind + ':' + s.device, { ...s }); L.leave(i); if (s.host) { const next = L.seated[0]; if (next) { next.host = true; this.#lead(next); } } this.#changed(); this.emit('leave', { person }); return person; }
   /** This guitar steers and does not play: its strums on a menu no longer seat anybody, until it sits down on the band page. Forgotten once nobody is left. */
   bench(device) { if (device) this.#bench.add(device); }
   /**
@@ -88,11 +104,16 @@ export class Room extends Emitter {
   notToday() { this.#asked = true; this.emit('change'); }
   forget() { this.#asked = true; this.#left.clear(); this.line.dropGhosts(); this.#changed(); }
 
-  /** Change something about somebody: name, colour, part, difficulty, frets, noFail, who. Returns the Person as they are now, or null when it cannot be. */
+  /** The first person plays as the character the menus and everything for one person go by. */
+  #lead(s) { const R = this.cast; if (!R) return; if (s.char) R.play(s.char); }
+  /** This one was the owner all along: they only changed instruments. */
+  crown(id) { for (const x of this.line.seats) { x.host = x.id === id; if (x.host) this.#lead(x); } }
+  /** Change something about somebody: name, colour, part, difficulty, frets, noFail, who, char ('' for a guest). Returns the Person as they are now, or null when it cannot be. */
   change(id, patch) {
     const s = this.#seat(id), L = this.line; if (!s) return null; const i = L.places.indexOf(s); let ok = true;
     if (patch.part && patch.part !== s.part) { if (L.parts(i).includes(patch.part)) s.part = patch.part; else ok = false; } if (patch.difficulty) { if (DIFFICULTIES.includes(patch.difficulty)) s.difficulty = patch.difficulty; else ok = false; }
     if ('frets' in patch) s.frets = [3, 4, 5].includes(patch.frets) ? patch.frets : 0; if ('noFail' in patch) s.noFail = !!patch.noFail; if ('name' in patch) L.rename(i, patch.name); if ('who' in patch) s.who = String(patch.who || '');
+    if ('char' in patch) { const c = this.spare(id).find(x => x.id === patch.char); if (c) { this.#be(s, c); if (s.host) this.cast.play(c.id); } else if (patch.char) ok = false; else if (s.char) { this.#be(s, null); s.name = ''; } }
     if (patch.colour) { const l = (s.part === 'vocals' ? VOICES : INKS).map(c => c[0]); if (l.includes(patch.colour) && !L.seats.some(x => x !== s && x.color === patch.colour)) s.color = patch.colour; else ok = false; }
     this.#changed(); return ok ? this.#view(s) : null;
   }
@@ -142,11 +163,11 @@ export class Room extends Emitter {
   ready(rq) { if (rq.players?.some(p => p.id)) { const n = this.arrange(rq.players.map(p => p.id)); for (const p of rq.players) p.input = n.get(p.id) ?? -1; } else if (this.input?.playerCount > 1) this.arrange(); return rq; }
 
   // ---------- remembering
-  #changed() { this.#store(); this.emit('change'); }
+  #changed() { this.#tidy(); this.#store(); this.emit('change'); }
   /** The band page edits `line` directly: call this afterwards. Whoever sat down there gets an id here. */
   sync() { for (const s of this.line.seats) if (!s.id) this.#mark(s, { sure: s.kind === 'keys' }); this.#changed(); }
   #store() {
-    const v = this.#save, L = this.line; v.n = this.#n; v.names = L.names.slice(0, 12); v.places = L.seats.map(s => ({ id: s.id, kind: s.kind, device: s.device || '', label: s.label || '', part: s.part, difficulty: s.difficulty, name: s.name || '', color: s.color, noFail: !!s.noFail, frets: s.frets || 0, host: !!s.host, sure: !!s.sure, who: s.who || '' }));
+    const v = this.#save, L = this.line; v.n = this.#n; v.names = L.names.slice(0, 12); v.places = L.seats.map(s => ({ id: s.id, kind: s.kind, device: s.device || '', label: s.label || '', part: s.part, difficulty: s.difficulty, name: s.name || '', color: s.color, noFail: !!s.noFail, frets: s.frets || 0, host: !!s.host, sure: !!s.sure, who: s.who || '', ...(s.char ? { char: s.char } : {}) }));
     const ids = new Set(v.places.map(p => p.id)); for (const id of Object.keys(v.form)) if (!ids.has(id) && Object.keys(v.form).length > 16) delete v.form[id]; this.profile?.touch?.();
   }
 }
@@ -163,7 +184,7 @@ const list = (l, and = 'and') => l.length < 2 ? l[0] || '' : `${l.slice(0, -1).j
 const NO = { guitar: 'no guitar part', bass: 'no bassline', drums: 'no drum part', vocals: 'nobody singing' }, UNSURE = { guitar: 'its guitar part', bass: 'a bassline', drums: 'its drums', vocals: 'a voice' };
 const INSTEAD = { strings: ['guitar', 'bass'], keys: ['guitar', 'bass', 'drums'], drums: [], mic: [] };
 /** @param {number} input the number of their neck in this song */
-const spec = (p, seat, input, x = {}) => ({ seat, id: p.id, part: p.part, track: p.part, kind: p.kind, device: p.device, label: p.label, input, difficulty: p.difficulty, name: p.name, color: p.colour, hex: p.hex, noFail: !!p.noFail, ...(p.frets ? { frets: p.frets } : {}), ...x });
+const spec = (p, seat, input, x = {}) => ({ seat, id: p.id, part: p.part, track: p.part, kind: p.kind, device: p.device, label: p.label, input, difficulty: p.difficulty, name: p.name, color: p.colour, hex: p.hex, noFail: !!p.noFail, ...(p.frets ? { frets: p.frets } : {}), ...(p.char ? { char: p.char } : {}), ...x });
 
 /**
  * The table in docs/CREW.md as one pure function. People in, `players` of a PlayRequest out, and in plain words who sits this one out and why.

@@ -9,6 +9,8 @@ export const PASSES = [
   { pack: 'stems-band', want: ['guitar'], overlap: 85995, edge: 0, share: 1 },
   { pack: 'stems-band', less: ['guitar'], want: ['drums', 'bass', 'vocals', 'keys'], overlap: 85995, edge: 0, share: 1 },
 ];
+/** Demucs alone, for somebody who does not have the guitar net (its page may close one day). A little less guitar, everything else nearly the same. */
+export const ALONE = [{ pack: 'stems-band', want: ['guitar', 'drums', 'bass', 'vocals', 'keys'], overlap: 85995, edge: 0, share: 1 }];
 /** Without a graphics device: Demucs alone, on one CPU thread. `pack` holds the runtime, `weights` is the pack the GPU uses too. */
 export const CPU_PASS = { pack: 'stems-cpu', weights: 'stems-band', want: ['guitar', 'drums', 'bass', 'vocals', 'keys'], overlap: 85995, edge: 0, share: 1 };
 /** Raise it when the parts of a song would come out differently: other nets, another order, another mixture. Kept with the stored parts, so older ones can be found and done again. */

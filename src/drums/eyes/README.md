@@ -16,7 +16,7 @@ Camera pictures in, 17 joints out: raw, never smoothed, dated by when the camera
 
 ## How it looks at a picture
 1. **body**: the player's window at 224 × 224 → all joints, roughly.
-2. **limb**: each hand and each foot again, 128 × 128 pixels for about 55 cm → wrist and knuckles, ankle and toe, precisely. Trained on limbs that move during the exposure.
+2. **limb**: each hand and each foot again, 128 × 128 pixels for about 55 cm → wrist and knuckles, ankle and toe, precisely. Trained on limbs that move during the exposure. With a ninth output it can also give the end of the stick in the hand (`tip`): then a hand that holds one gets a window 1.35 times as large, and an empty one every 14th picture. **The network in `net/` does not have that output**, so `tip` is always "none seen": trained for it (`limb5`, 26 Dec, 30000 steps), it was still 5.5 cm off on sharp and 12 cm on moving sticks (median) and never sure of one. A stick is two pixels wide and smears when it matters. Simulated drummers play as well without it, because the drawn stick stands in.
 3. Where both see the same joint in the same place, the answer is their mean (hands .7 close look, feet .45): they make different mistakes, and the mean is closer than either (`mix.mjs`, `mix.py` measure it). Where they disagree, hands follow the close look and feet the body network (`disagree.py`): a foot that flips between ankle and shoe tip would be a kick.
 
 Feet are looked at while the body network still runs, in the window they were in a moment ago. Hands wait for the body network at 30 pictures a second; at 60 (less than 22 ms apart) they are looked at ahead of time too, where they are heading, and again if that missed.

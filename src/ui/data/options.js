@@ -26,8 +26,8 @@ export const CATEGORIES = [
   { id: 'guitar', name: 'Guitar', rows: [
     { name: 'Connect or change guitars', type: 'action', go: 'connect', text: 'Pair the instrument, teach me its buttons, or add a second one.' },
     { name: 'Raw signals', type: 'action', go: 'diagnostics', text: 'Shows exactly what the hardware sends. For the day something does not work.' },
-    { key: 'tiltActivates', name: 'Raise the neck for Villainy', type: 'toggle', text: 'Point the headstock at the ceiling to set off Villainy. The star button always works too.' },
-    { key: 'tiltThreshold', name: 'How far to raise it', type: 'slider', min: .3, max: .9, step: .05, fmt: v => v < .5 ? 'a nod' : v < .7 ? 'a proper lift' : 'all the way', text: 'Lower this if raising the neck does nothing. Raise it if Villainy goes off while you are only standing there.' },
+    { key: 'tiltActivates', name: 'Raise the neck to go Rogue', type: 'toggle', text: 'Point the headstock at the ceiling and you go Rogue. The star button always works too.' },
+    { key: 'tiltThreshold', name: 'How far to raise it', type: 'slider', min: .3, max: .9, step: .05, fmt: v => v < .5 ? 'a nod' : v < .7 ? 'a proper lift' : 'all the way', text: 'Lower this if raising the neck does nothing. Raise it if you go Rogue while you are only standing there.' },
     { key: 'whammySlamUsesPower', name: 'Slam the whammy for powers', type: 'toggle', text: 'Knock the bar in quickly between notes to fire the power in your first pocket. The power button does the same.' },
   ] },
   { id: 'timing', name: 'Timing', rows: [
@@ -44,7 +44,7 @@ export const CATEGORIES = [
     { key: 'renderScale', name: 'Sharpness', type: 'choice', options: [[0, 'Adjusts by itself'], [.5, '50%'], [.6, '60%'], [.7, '70%'], [.8, '80%'], [.9, '90%'], [1, '100%']], text: 'How many pixels the stage is drawn with. Notes and menus are always at full sharpness.' },
     { key: 'targetFps', name: 'Frame rate limit', type: 'choice', options: [[0, 'Same as the screen'], [60, '60'], [90, '90'], [120, '120'], [144, '144'], [165, '165'], [240, '240']], text: 'A limit keeps the fans quiet. Leave it alone if the game runs smoothly.' },
     { key: 'showFps', name: 'Show frame rate', type: 'toggle', text: 'A small number in the corner while you play.' },
-    { key: 'preferredVenue', pref: true, d: 'auto', name: 'Venue', type: 'choice', options: (ctx) => [['auto', 'Suits the song'], ...venueList(ctx).map(v => [v.id, v.name])], text: 'Where quick play songs happen. Takeover and Heist always choose their own.' },
+    { key: 'preferredVenue', pref: true, d: 'auto', name: 'Venue', type: 'choice', options: (ctx) => [['auto', 'Suits the song'], ...venueList(ctx).map(v => [v.id, v.name])], text: 'Where quick play songs happen. The Come Up and the Rogue Tour always choose their own.' },
     { key: 'timeOfDay', name: 'Time of day', type: 'choice', options: [['auto', clock('auto')], ...[0, 3, 6, 9, 12, 15, 18, 21].map(v => [v, clock(v)])], text: 'For the venues with a sky.' },
     { key: 'weather', name: 'Weather', type: 'choice', options: [['auto', 'Suits the venue'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['rain', 'Rain'], ['storm', 'Storm'], ['snow', 'Snow'], ['fog', 'Fog']], text: 'The band has never cancelled for weather.' },
     { key: 'bloomStrength', name: 'Glow', type: 'slider', min: 0, max: 1.5, step: .1, fmt: times, text: 'How much bright lights bleed into the picture.' },
@@ -67,9 +67,9 @@ export const CATEGORIES = [
     { name: 'Save a copy', type: 'action', run: 'export', text: 'Puts one small file in your downloads folder with your scores, money and career. The game also saves by itself in this browser.' },
     { name: 'Load a copy', type: 'action', run: 'import', text: 'Replaces what is here with a saved file. You can undo it afterwards.' },
     { name: 'Undo the last load or wipe', type: 'action', run: 'undo', text: 'Brings back the file from before.' },
-    { name: 'Start the Takeover again', type: 'action', run: 'restart', text: 'Gives the city back with a new running order. Money, scores and everything you own stay.' },
+    { name: 'Start The Come Up again', type: 'action', run: 'restart', text: 'Gives the city back with a new running order. Money, scores and everything you own stay.' },
     { name: 'All settings back to normal', type: 'action', run: 'defaults', text: 'Resets every option in here except your guitar mapping.' },
-    { name: 'Burn the file', type: 'action', run: 'wipe', danger: true, text: 'Deletes scores, money, career and trophies. Your music and settings stay.' },
+    { name: 'Burn everything', type: 'action', run: 'wipe', danger: true, text: 'Deletes scores, money, career and trophies. Your music and settings stay.' },
   ] },
 ];
 /** Settings another module owns or that are set by a flow of their own, so they have no row here. */

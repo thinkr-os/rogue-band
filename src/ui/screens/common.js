@@ -38,5 +38,5 @@ export const songMeta = (ctx, id) => ctx.app.library?.songs?.find(s => s.id === 
 /** Two frames later: safe point for measuring freshly mounted elements. */
 export const settled = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
 /** Names for a two-player show: [seat 0, seat 1]. */
-export const rivalName = (app, r) => r?.name || app.game?.bossById?.(r?.id)?.name || app.modes?.HEROES?.[r?.id]?.name || 'The Hero';
+export const rivalName = (app, r) => r?.name || app.game?.bossById?.(r?.id)?.name || app.modes?.HEROES?.[r?.id]?.name || 'The Headliner';
 export const seatNames = (app, rq) => rq?.rival ? [app.profile?.v?.name || 'You', rivalName(app, rq.rival)] : ['Player One', 'Player Two'];

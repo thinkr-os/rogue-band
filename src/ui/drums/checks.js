@@ -16,7 +16,8 @@ export function look(f) {
 }
 
 export const CHECKS = [['body', 'All of you'], ['hands', 'Both hands'], ['feet', 'The kick foot'], ['light', 'Enough light'], ['range', 'The right distance']];
-/** kick: the setting. In 'key' the foot does not matter. */
+/** kick: the setting. In 'key' and 'self' the foot does not matter. */
+const footless = (kick) => kick === 'key' || kick === 'self';
 export class Checklist {
   constructor({ kick = 'auto', lefty = false } = {}) { this.kick = kick; this.lefty = lefty; this.items = CHECKS.map(([id, name]) => ({ id, name, ok: false, part: false, text: '', since: 0, want: null })); this.person = false; this.advice = ''; this.goodSince = 0; this.seen = { hands: false, knees: false, feet: false }; this.gone = 0; }
   get(id) { return this.items.find(i => i.id === id); }
@@ -35,7 +36,7 @@ export class Checklist {
     this.#set('range', now, !near && !far && l.sw > 0, near ? 'Step back' : 'Come closer');
     this.#set('body', now, l.head && l.torso && l.hips, !l.head ? 'Your head is cut off. Tilt the camera up' : 'Top half only. Step back or tilt it down');
     this.#set('hands', now, l.handL && l.handR && !side, side ? `Shuffle to your ${side}. No room for the ${(side === 'right') !== this.lefty ? 'hi-hat' : 'crash'}` : !l.handL && !l.handR ? 'Show me your hands' : `Where is your ${l.handL ? 'right' : 'left'} hand?`);
-    if (this.kick === 'key') this.#set('feet', now, true, ''); else if (this.kick === 'knee') this.#set('feet', now, knee, 'I cannot see your knee'); else this.#set('feet', now, foot, foot || knee ? 'Using your knee. Tilt the camera down for feet' : 'Using a key. Tilt the camera down for feet', this.kick === 'auto');
+    if (footless(this.kick)) this.#set('feet', now, true, ''); else if (this.kick === 'knee') this.#set('feet', now, knee, 'I cannot see your knee'); else this.#set('feet', now, foot, foot || knee ? 'Using your knee. Tilt the camera down for feet' : 'Using a key. Tilt the camera down for feet', this.kick === 'auto');
     this.#light(env, now); const bad = ['range', 'body', 'hands', 'light', 'feet'].map(i => this.get(i)).find(i => i.settled && !i.ok && !i.part); this.advice = bad?.text || ''; if (!this.ok || this.advice) this.goodSince = 0; else this.goodSince ||= now; return this;
   }
   #light(e, now) { if (e.light === null || e.light === undefined) { const i = this.get('light'); if (!i.settled || i.guess) { i.ok = this.person; i.settled = this.person; i.guess = true; } return; } this.get('light').guess = false; const slow = e.fps > 0 && e.fps < 21; this.#set('light', now, e.light > .16 && e.contrast > .05 && !slow, e.light <= .16 ? 'Too dark. Put a light on' : slow ? e.busy ? 'This computer is too busy to keep up' : 'The camera is slow. More light wakes it up' : 'Flat picture. Turn off the light behind you'); }
@@ -48,7 +49,7 @@ export class Checklist {
 export class Watch {
   constructor({ warn = 900, pause = 2600, limb = 1600, frozen = 1200 } = {}) { this.o = { warn, pause, limb, frozen }; this.reset(0); }
   reset(now) { this.at = now; this.body = this.L = this.R = this.foot = now; this.state = 'here'; this.leave = false; this.fired = false; this.who = ''; this.hadFoot = false; }
-  frame(f, now, { kick = 'auto', lefty = false } = {}) { this.at = now; const l = look(f); if (l.person) this.body = now; if (l.handL) this.L = now; if (l.handR) this.R = now; if (lefty ? l.footL : l.footR) { this.foot = now; this.hadFoot = true; } if (kick === 'key' || kick === 'knee' || !this.hadFoot) this.foot = now; }
+  frame(f, now, { kick = 'auto', lefty = false } = {}) { this.at = now; const l = look(f); if (l.person) this.body = now; if (l.handL) this.L = now; if (l.handR) this.R = now; if (lefty ? l.footL : l.footR) { this.foot = now; this.hadFoot = true; } if (footless(kick) || kick === 'knee' || !this.hadFoot) this.foot = now; }
   tick(now) {
     const o = this.o, frozen = now - this.at, away = now - this.body; this.leave = false; let s = 'here', who = '';
     if (frozen > o.frozen) s = 'frozen'; else if (away > o.warn) s = 'gone'; else if (now - this.L > o.limb || now - this.R > o.limb) { s = 'hand'; who = now - this.L > o.limb && now - this.R > o.limb ? 'both' : now - this.L > o.limb ? 'left' : 'right'; } else if (now - this.foot > o.limb) s = 'foot';

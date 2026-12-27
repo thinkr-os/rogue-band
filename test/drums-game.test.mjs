@@ -39,7 +39,7 @@ test('missing one note of a fast run does not make the rest slip', () => {
 });
 test('aim assist: doubt goes to the pad that is due, a hand that was clearly elsewhere does not', () => {
   const go = (aim, w, lane = H) => { const p = play([d(S, 1), d(S, 3)], { assist: { aim } }); p.hit(lane, 1, w).at(1.6); return { hit: p.st.hits, pts: p.of('hit')[0]?.points, e: p.of('hit')[0], strike: p.of('strike')[0] }; };
-  eq(go('loose', view(H, .7, S)).hit, 1); eq(go('loose', view(H, .85, S)).hit, 1); eq(go('loose', view(H, .95, S)).hit, 0, '5% is elsewhere'); eq(go('normal', view(H, .6, S)).hit, 1); eq(go('normal', view(H, .8, S)).hit, 0); eq(go('strict', view(H, .51, S)).hit, 0); eq(go('strict', view(S, .51, H), S).hit, 1);
+  eq(go('loose', view(H, .7, S)).hit, 1); eq(go('loose', view(H, .85, S)).hit, 1); eq(go('loose', view(H, .98, S)).hit, 1, 'forgiving'); eq(go('loose', view(H, .998, S)).hit, 0, 'clearly elsewhere'); eq(go('normal', view(H, .6, S)).hit, 1); eq(go('normal', view(H, .8, S)).hit, 0); eq(go('strict', view(H, .51, S)).hit, 0); eq(go('strict', view(S, .51, H), S).hit, 1);
   const x = go('loose', view(H, .7, S)); eq(x.e.assisted, true); eq(x.strike.lane, S); eq(x.strike.pad, H); eq(go('loose', {}, H).hit, 0, 'keys are exact');
   // what strictness pays, only where aim is measured
   eq(go('loose', view(S, .9, H), S).pts, 60); eq(go('normal', view(S, .9, H), S).pts, 63); eq(go('strict', view(S, .9, H), S).pts, 66); eq(go('strict', {}, S).pts, 60, 'no bonus for exact keys'); eq(go('normal', view(H, .6, S)).pts, 60, 'no bonus for a rescued hit');
@@ -78,4 +78,22 @@ test('keyboard: pure mapping from keys to hits', () => {
   const k = new DrumKeys(), h = k.press('KeyD', 1234.5); assert.deepEqual(h, { type: 'hit', player: 0, time: 1234.5, lane: S, velocity: .75, limb: 'L', conf: 1, source: 'keys' }); eq(k.press('Space', 1).lane, K); eq(k.press('KeyL', 1, { shift: true }).velocity, 1); eq(k.press('Enter', 1).type, 'star'); eq(k.press('Backslash', 1).type, 'power'); eq(k.press('KeyZ', 1), null); ok(k.owns('KeyJ') && !k.owns('Escape'));
   const m = new DrumKeys({ kick: 'KeyB', kick2: 'KeyN', player: 1 }); eq(m.press('KeyB', 1).lane, K); eq(m.press('KeyN', 1).limb, 'kick'); eq(m.press('Space', 1), null); eq(m.press('KeyB', 1).player, 1); assert.deepEqual(k.labels.snare, ['D', 'E']);
   const p = play([d(S, 1), d(H, 1), d(K, 1), d(F, 1.2), d(C, 1.4)], { tuning: { grace: graceFor({ source: 'keys' }) } }); for (const [c, t] of [['KeyD', 1], ['KeyF', 1.004], ['Space', 1.01], ['KeyL', 1.2], ['KeyK', 1.41]]) { const e = k.press(c, t * 1000); p.s.input(e, e.time / 1000); } p.at(1.7); eq(p.st.hits, 5); eq(p.st.perfects, 5);
+});
+// ---- what the song tells the camera, and hits that are reported before they have happened (src/drums/strike: expect, early, settle)
+test('due(): a note waits for its hit, by hand or by foot, until it has one', () => {
+  const p = play([d(S, 1), d(K, 2), d(S, 3)]), j = p.s.judge, w = p.s.win; p.at(.5); eq(j.due(1, false), 1); eq(j.due(1, true), 0, 'no foot is asked for'); eq(j.due(2, true), 1); eq(j.due(2, false), 0); eq(j.due(1.5, false), 0, 'between the notes nobody waits');
+  const e = j.due(1 + w * .75, false); ok(e > .4 && e < .6); eq(j.due(1 + w + .001, false), 0); eq(j.due(1 - w * .4, false), 1); p.hit(S, .99); eq(j.due(1, false), 0, 'it has its hit'); p.at(4.5); eq(j.due(3, false), 0, 'gone');
+  const q = play([d(S, 1), d(C, 1), d(H, 2)]).s.judge; eq(q.due(1, false, 1), 1, 'two pads at once: one hand has hit, the other one is still waited for'); eq(q.due(1, false, 2), 0); eq(q.due(2, false), 1); eq(q.due(2, false, 1), 0, 'one note is for one hand');
+});
+test('a foreseen hit counts at once and is judged by the moment it really happened', () => {
+  const cam = (id, early) => ({ source: 'camera', id, early, limb: 'R' }), settle = (p, id, t, velocity) => p.s.input({ type: 'settle', id, source: 'camera', velocity }, t), p = play([d(S, 1), d(S, 3)]); p.at(.93).hit(S, 1.05, cam(7, true)); eq(p.of('strike').length, 1); eq(p.s.judge.heard, S); ok(p.s.notes[0].struck > 0);
+  settle(p, 7, 1.004, .9); p.at(1.6); eq(p.st.hits, 1); eq(p.st.perfects, 1, 'judged by the settled time'); ok(Math.abs(p.of('hit')[0].offsetMs - 4) < .01); eq(p.s.notes[0].velocity, .9); eq(p.of('strike').length, 1, 'heard and seen once');
+  settle(p, 7, 2.9); settle(p, 99, 2.9); p.at(3.6); eq(p.st.hits, 1, 'too late, or of nothing: no effect'); eq(p.st.misses, 1);
+  const q = play([d(S, 1)]); q.at(.95).hit(S, 1.02, cam(3, true)); q.at(1.6); eq(q.st.hits, 1, 'a hit that is never settled counts as foreseen');
+});
+test('the drum that sounds is the one of the note, and nothing sounds twice', () => {
+  const p = play([d(S, 1), d(S, 3)]), j = p.s.judge; p.at(1).hit(H, 1, view(H, .6, S)); eq(j.heard, S, 'close to the snare, and the snare was due'); p.hit(H, 1.02, { source: 'camera' }); eq(j.heard, -1, 'an echo of the same hand'); p.at(2).hit(H, 2, { limb: 'L' }); eq(j.heard, H, 'on its own it is what it is');
+});
+test('meant(): which pad a hand was sent to, only where the song leaves no doubt', () => {
+  const p = play([d(S, 1), d(K, 1), d(H, 2), d(S, 2), d(C, 3), d(H, 3 + .5), d(S, 5)]), j = p.s.judge; p.at(.5); eq(j.meant(1.02), S, 'the kick is no hand'); eq(j.meant(2), -1, 'two pads at once'); eq(j.meant(2.98), C); eq(j.meant(4.2), -1, 'nothing there'); p.hit(H, 1.0).at(1.6); eq(j.meant(1), S, 'also after the note has gone');
 });

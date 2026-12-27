@@ -37,7 +37,7 @@ export function calibrate(ctx, params = {}) {
   function finish() {
     const r = test.finish(); stop(); const audio = r.kind === 'audio'; results[audio ? 'audio' : 'visual'] = r.ok ? r : null; phase = 'judge'; box.dataset.p = phase; test = null; frame = null;
     if (!r.ok) { ctx.sfx('deny'); return say('That will not do', [r.advice], [row('Again', audio ? ear : eye), row(audio ? 'Skip to the picture' : 'Skip this one', audio ? eye : sum), row('Set it by hand', manual)]); }
-    ctx.sfx('stamp'); say(audio ? 'Sound, sorted' : 'Picture, sorted', [r.quality === 'great' ? 'Steady hands. Suspiciously steady.' : 'Good enough to rob people with.', `${signedMs(r.offsetMs)} on average, give or take ${r.spreadMs} ms.`], audio ? [row('Now the picture', eye), row('Listen again', ear), row('That is enough', sum)] : [row('Save it', sum), row('Watch again', eye)]);
+    ctx.sfx('stamp'); say(audio ? 'Sound, sorted' : 'Picture, sorted', [r.quality === 'great' ? 'Steady hands. Suspiciously steady.' : 'Good enough to charge money for.', `${signedMs(r.offsetMs)} on average, give or take ${r.spreadMs} ms.`], audio ? [row('Now the picture', eye), row('Listen again', ear), row('That is enough', sum)] : [row('Save it', sum), row('Watch again', eye)]);
   }
   function sum() { const o = offsetsFrom({ audio: results.audio, visual: results.visual, currentAudio: S.get('audioOffsetMs') || 0 }); for (const k in o) S.set(k, o[k]); if (results.audio || results.visual) S.set('calibrated', Date.now()); app.audio?.menuMusic?.(true); if (Object.keys(o).length) ctx.toast(`Timing set. Sound ${signedMs(S.get('audioOffsetMs'))}, picture ${signedMs(S.get('videoOffsetMs'))}.`, 'good'); leave(); }
   function manual() {

@@ -31,7 +31,7 @@ export function buildPage(ctx, { H, v, act, main, focus, keep }) {
   const drag = (lane) => { const id = placing; placing = null; toggle(main, 'placing', false); put(id, lane); }, LANE = { confirm: 0, back: 1, alt1: 2, alt2: 3, alt3: 4 };
   return {
     title: 'The Guitar', cls: 'bench', sub: g.villain ? `${g.villain.gauge.name}: ${g.villain.text}` : '', dispose: () => toggle(main, 'placing', false),
-    legend: () => placing ? { confirm: 'Green', back: 'Red', alt1: 'Yellow', alt2: 'Blue', alt3: 'Orange', move: 'Leave it' } : { back: 'Back to the job', move: 'Look around', alt1: 'Close', alt3: 'Next row', ...(focus.current?.legend || {}) },
+    legend: () => placing ? { confirm: 'Green', back: 'Red', alt1: 'Yellow', alt2: 'Blue', alt3: 'Orange', move: 'Leave it' } : { back: 'Back on the road', move: 'Look around', alt1: 'Close', alt3: 'Next row', ...(focus.current?.legend || {}) },
     nav: (d) => { if (placing) { if (d in LANE) drag(LANE[d]); else drop(); return true; } if (d === 'alt3') { const n = starts.find(i => i > focus.index && i < rows.length); focus.to(n ?? 0); ctx.sfx('move'); return true; } return false; },
     key: (e) => { if (!placing) return false; if (e.key === 'Escape') { drop(); return true; } const n = '12345'.indexOf(e.key); if (n >= 0) { drag(n); return true; } return false; }, back: () => { if (!placing) return false; drag(1); return true; },
   };

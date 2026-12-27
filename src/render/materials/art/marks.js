@@ -43,14 +43,14 @@ export const MARKS = {
   sticker_moth: sticker(300, 270, c => { c.fillStyle = INK; c.fillRect(0, 0, 300, 270); at(c, 150, 128, 1.0, 0, g => moth(g, { wing: BONE })); }, shield),
   sticker_fragile: sticker(360, 150, c => { c.fillStyle = RED; c.fillRect(0, 0, 360, 150); type(c, 'FRAGILE?', 180, 22, 320, { color: BONE, maxH: 64 }); type(c, 'SO ARE YOU', 180, 98, 260, { color: INK, maxH: 34 }); }, rect),
   // stencils
-  stencil_gv: stencil(420, 260, (c, r, k) => { type(c, 'GUITAR', 210, 16, 380, { font: F.stencil, maxH: 100, color: k }); type(c, 'VILLAIN', 210, 130, 380, { font: F.stencil, maxH: 110, color: k }); }),
+  stencil_gv: stencil(420, 260, (c, r, k) => { type(c, 'ROGUE', 210, 16, 380, { font: F.stencil, maxH: 100, color: k }); type(c, 'BAND', 210, 130, 380, { font: F.stencil, maxH: 110, color: k }); }),
   stencil_heavy: stencil(420, 170, (c, r, k) => { type(c, 'HEAVY', 160, 30, 270, { font: F.stencil, maxH: 110, color: k }); poly(c, [[330, 150], [330, 80], [300, 80], [355, 20], [410, 80], [380, 80], [380, 150]]).fill(); }),
   stencil_foh: stencil(480, 120, (c, r, k) => type(c, 'FRONT OF HOUSE', 240, 22, 450, { font: F.stencil, maxH: 76, color: k })),
   stencil_backline: stencil(430, 190, (c, r, k) => { type(c, 'BACKLINE', 215, 16, 400, { font: F.stencil, maxH: 84, color: k }); type(c, '13 OF 9', 215, 116, 250, { font: F.stencil, maxH: 56, color: k }); }),
   stencil_skull: stencil(230, 260, c => { at(c, 115, 134, 1.02, 0, g => { skull(g, { bone: '#e9e2d0', ink: '#000' }); }); const d = c.getImageData(0, 0, 230, 260); for (let i = 0; i < d.data.length; i += 4) { const l = d.data[i] / 233; d.data[i + 3] = Math.min(d.data[i + 3], l * 255); d.data[i] = 233; d.data[i + 1] = 226; d.data[i + 2] = 208; } c.putImageData(d, 0, 0); }),
   stencil_clear: stencil(400, 230, (c, r, k) => { for (let i = 0; i < 7; i++) poly(c, [[i * 62 - 20, 50], [i * 62 + 14, 50], [i * 62 + 50, 10], [i * 62 + 16, 10]]).fill(); type(c, 'KEEP CLEAR', 200, 74, 370, { font: F.stencil, maxH: 84, color: k }); type(c, 'BLAST ZONE', 200, 174, 250, { font: F.stencil, maxH: 42, color: k }); }, '#d8902a'),
   // graffiti
-  graffiti_villain: graf(900, 420, (c, r) => tag(c, 'Villain', 450, 60, 780, 260, RED, r, { outline: INK })),
+  graffiti_villain: graf(900, 420, (c, r) => tag(c, 'Rogue', 450, 60, 780, 260, RED, r, { outline: INK })),
   graffiti_riff: graf(760, 300, (c, r) => tag(c, 'riff or die', 380, 50, 680, 170, BONE, r, { drips: 9, shine: false })),
   graffiti_boo: graf(620, 280, (c, r) => tag(c, 'who booed?', 310, 50, 560, 160, '#6fb2ad', r, { outline: '#14211f', drips: 5 })),
   graffiti_crown: graf(340, 300, (c, r) => { const p = [[40, 210], [24, 80], [96, 150], [130, 40], [170, 140], [214, 34], [246, 150], [318, 74], [300, 214], [40, 210]]; const q = p.flatMap((a, i) => i ? Array.from({ length: 14 }, (_, k) => [p[i - 1][0] + (a[0] - p[i - 1][0]) * k / 14 + (r() - .5) * 3, p[i - 1][1] + (a[1] - p[i - 1][1]) * k / 14 + (r() - .5) * 3]) : []); spray(c, q, 17, OCHRE, r, { drips: 5 }); }),

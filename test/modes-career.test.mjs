@@ -42,7 +42,7 @@ test('estimates are corrected as songs are analysed', () => {
 
 test('gates, bribes, swaps, riders, hustles and lost fights', () => {
   const g = newGame({ lib: makeLibrary(120, { analyzed: 1 }), skill: .7 }), c = g.career; c.setDifficulty('medium'); let v = c.district('rustbucket');
-  assert.equal(v.gigs.filter(x => x.state === 'open').length, 3); assert.equal(v.encore.state, 'locked'); assert.match(v.encore.lockText, /encore/); assert.throws(() => c.request('rustbucket.boss')); assert.throws(() => c.request('halo.g1'), /Take/);
+  assert.equal(v.gigs.filter(x => x.state === 'open').length, 3); assert.equal(v.encore.state, 'locked'); assert.match(v.encore.lockText, /encore/); assert.throws(() => c.request('rustbucket.boss')); assert.throws(() => c.request('halo.g1'), /Win over/);
   const old = v.gigs[0].song.id; assert.ok(c.swap('rustbucket.g1').ok); assert.notEqual(c.district('rustbucket').gigs[0].song.id, old); c.swap('rustbucket.g1'); c.swap('rustbucket.g1'); assert.equal(c.swap('rustbucket.g1').ok, false); // the fourth costs money we do not have
   const win = { failed: false, stars: 1, percent: 63, fc: false }; for (const k of ['g1', 'g2', 'g3', 'g4', 'g5']) g.play(c.request(`rustbucket.${k}`), { result: win }); v = c.district('rustbucket'); assert.equal(v.gate.open, false); assert.ok(v.gate.bribe > 0); g.profile.v.cash = v.gate.bribe; assert.ok(c.bribe('rustbucket').ok); assert.equal(g.profile.v.cash, 0); assert.equal(c.district('rustbucket').encore.state, 'open');
   const e = g.play(c.request('rustbucket.encore'), { result: win }); assert.match(e.headline, /Wade Has Heard/); g.skill = .7; const rq = c.request('rustbucket.boss'); assert.equal(rq.mode, 'battle'); assert.equal(rq.rival.boss.id, 'wade'); const s0 = rq.rival.skill;

@@ -14,6 +14,15 @@ The wish: a model that watches you play air drums through a webcam and really wo
 Pictures never leave the page, are never saved and never logged. Only joint positions (numbers) may be stored, locally, for the player's own soundcheck. The camera runs only while a drum screen or a drum song needs it, there is always an on-screen sign while it is on, and it is released on leaving.
 **Builders: never open the real camera.** Every browser you start must use `--use-fake-device-for-media-stream` (add `--use-file-for-fake-video-capture=<file.y4m|.mjpeg>` to play a video as the camera).
 
+## Sticks, or none
+Empty fists were the reason air drums felt odd and hits got lost (26 Dec): people swing a stick that is not there. Its tip goes to the drum, the hand only flicks a few centimetres and stops short of the pad. So **the tip of the stick is what counts**, everywhere:
+- **A stick is drawn into each hand**, empty or not. It carries on from forearm and hand, and its red tip counts (`GHOST` in `src/drums/strike/features.js`, `tools/drums/train/features.py` and `tools/drums/sim/drumsim/tip.py`: the same three numbers in all of them). Something in the hands (drumsticks, pens, wooden spoons) feels right, but the game does not need it.
+- **A real stick is not recognised yet.** Everything from the tracker to the model is ready for its end (`frame.tip`), but no network finds it well enough (`src/drums/eyes/README.md`). In the simulator that costs nothing: with real sticks nobody recognises 99.6 % of the hand notes are hit, as with empty hands.
+- **Pads** (`air` in `lanes.js`) are places for tips, in the picture, in the soundcheck, in the model and in the simulator.
+- **The song helps** (`strike.expect`, `judge.due`): where a note waits for a hit, a small stroke is enough (between the notes more is asked for than on the practice pad), and the drum sounds while the stick is still falling, which makes up for part of the camera's delay. The exact moment follows a few pictures later (`settle`) and is what gets judged. The drum that sounds is the one of the note the hit counts for (`judge.heard`). One note is for one hand: when both come down together, the surer one takes it and the other has to be unmistakable to sound as well.
+- **The kit follows the hands** (`strike.learn`, `judge.meant`): a player looks at the song, not at the mirror. Where the song asks for one pad only, the hit shows where this player keeps it. Never more than half way to the next pad, and only during a song.
+- Aim `strict` plays without either help.
+
 ## Why this is hard, and the approach
 At 30 fps a strike's downstroke lasts one to three frames and the hand is a smear. Thresholding wrist height gives late, doubled and missed hits. What we do instead:
 1. **Eyes**: a pretrained body tracker (permissive licence, bundled) gives joints per frame, **raw, unsmoothed**, with confidence.
@@ -36,9 +45,10 @@ Drum lanes are **positions, left to right**, plus the kick. `src/drums/lanes.js`
 | 5 | 5 | kick | bone white, full-width bar | right foot |
 
 - **Chart**: `chart.tracks.drums[difficulty] = Note[]`. **One pad per note** (`lanes` has exactly one bit); things hit together are separate notes with the same `t`. `dur` 0, `kind` 0. Extra field `vel` 0..1 (≥ .8 = accent).
-- **Joints frame** (`eyes` → everybody): `{t, dt, w, h, kp:Float32Array(17*3), ok}`. `t` = `performance.now()` ms of capture. `kp` = x, y, confidence for each joint in `src/drums/joints.js`. x and y are in units of picture **height**, y down, x **mirrored** (as in a mirror: the player's right hand is on the right). L/R are the player's own left and right.
+- **Joints frame** (`eyes` → everybody): `{t, dt, w, h, kp:Float32Array(17*3), ok, move, tip:Float32Array(6)}`. `tip` = end of the stick in the player's left and right hand: x, y, confidence each, confidence 0 = none seen. `t` = `performance.now()` ms of capture. `kp` = x, y, confidence for each joint in `src/drums/joints.js`. x and y are in units of picture **height**, y down, x **mirrored** (as in a mirror: the player's right hand is on the right). L/R are the player's own left and right.
 - **Hit event** (`InputEvent`): `{type:'hit', player, time, lane:0..5, velocity:0..1, limb:'L'|'R'|'kick', where?:Float32Array(5), conf:0..1, source:'camera'|'keys'}`. `time` = performance.now() ms of the strike itself: may be ~120 ms in the past, or up to ~60 ms in the future. `where` = probability per hand pad, for aim assist.
   `time` is **not** corrected for the camera's delay. `App` judges hits at `songTimeAt(time) - drumOffsetMs/1000` (and does not also apply `audioOffsetMs`): the soundcheck measures the whole path in one go. Because hits arrive late, a drum session must hold back "missed" by that delay plus detection time (`tuning.grace`, seconds).
+- **Foreseen hits**: a hit event may carry `early: true` and an `id`; `{type:'settle', id, time, velocity, at}` with the real moment follows. `at` = where the tip was, in the player's own measure (for `strike.learn`).
 - Also from the camera: `{type:'star'}` for both hands held above the head, `{type:'power'}` for forearms crossed in an X. They must never fire from normal playing.
 
 ## Modules (each has one owner)
@@ -64,7 +74,7 @@ Left foot: optional second kick (`drumDouble`), off by default. A kick must not 
 There is nothing to touch, so pads must forgive. Timing is always honest; **aim** is assisted: a hit with probability spread over neighbouring pads counts for the pad that is due, unless the hand was clearly somewhere else. `drumAim: 'loose' (default) | 'normal' | 'strict'` with a small score bonus for stricter. Beginner uses snare + kick + hat, Easy adds crash, Medium adds floor, Hard and Expert use all. Charts obey hands and feet: at most two hand notes at once, no hand faster than a person can play in the air, one foot on the kick.
 
 ## Settings (declared)
-`drumCamera` '' label · `drumKick` 'auto'|'foot'|'knee'|'key' · `drumKickKey` 'Space' · `drumDouble` false · `drumAim` 'loose' · `drumLefty` false · `drumSound` .7 · `drumKitStyle` 'song' · `drumOffsetMs` 0 (from the soundcheck) · `drumInset` true
+`drumCamera` '' label · `drumKick` 'auto'|'foot'|'knee'|'key'|'self' (the game plays it, `assist.autoKick`, pays `AUTO_KICK`; the soundcheck offers it when it cannot see a foot) · `drumKickKey` 'Space' · `drumDouble` false · `drumAim` 'loose' · `drumLefty` false · `drumSound` .7 · `drumKitStyle` 'song' · `drumOffsetMs` 0 (from the soundcheck) · `drumInset` true
 
 ## Targets (report real numbers, on data the model never saw, with the real tracker in the loop)
 - At 30 fps: hand hits F1 ≥ .95 and kick F1 ≥ .93 within ±60 ms; timing spread (1 σ) ≤ 18 ms after the offset; pad right ≥ .93 before aim assist.

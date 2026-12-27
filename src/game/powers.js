@@ -7,8 +7,8 @@
  * @typedef {{id:string,name:string,blurb:string,rules:string,counter?:string,kind:'solo'|'battle',duration:number,color:string,rarity:'common'|'uncommon'|'rare'|'legendary',icon:string,stack:string,battle?:boolean,hp?:number,charges?:number}} Power
  */
 const solo = [
-  { id: 'timeHeist', name: 'Time Heist', icon: 'hourglass', color: '#8fb7c9', rarity: 'uncommon', duration: 7, stack: 'refresh',
-    blurb: 'Steal a few seconds from the song.', rules: 'The song drops to 78% speed for 7 chart seconds. The hit window stretches with it.' },
+  { id: 'timeHeist', name: 'Half Time', icon: 'hourglass', color: '#8fb7c9', rarity: 'uncommon', duration: 7, stack: 'refresh',
+    blurb: 'Borrow a few seconds from the song.', rules: 'The song drops to 78% speed for 7 chart seconds. The hit window stretches with it.' },
   { id: 'chainLightning', name: 'Chain Lightning', icon: 'bolt', color: '#7fd4ff', rarity: 'uncommon', duration: 9, charges: 6, stack: 'refresh', battle: true,
     blurb: 'Every hit jumps to the next notes.', rules: 'Your next 6 hits each arc to the following 2 notes and play them for you. Arced notes build the streak but earn no precision bonus.' },
   { id: 'bloodsucker', name: 'Bloodsucker', icon: 'fangs', color: '#d1122a', rarity: 'common', duration: 10, stack: 'extend', battle: true,
@@ -20,7 +20,7 @@ const solo = [
   { id: 'magnet', name: 'Magnet', icon: 'magnet', color: '#e0663a', rarity: 'uncommon', duration: 8, stack: 'extend', battle: true,
     blurb: 'Notes come to your fingers.', rules: 'For 8 s every note can be tapped without strumming, the window is 1.5x wide and stray strums are ignored.' },
   { id: 'overload', name: 'Overload', icon: 'burst', color: '#ff5a1f', rarity: 'rare', duration: 0, stack: 'instant', battle: true,
-    blurb: 'Blow up everything in sight.', rules: 'Every note on the highway is played at once at 60% pay. The streak is safe but does not grow. Counts for phrases and loot.' },
+    blurb: 'Blow up everything in sight.', rules: 'Every note on the highway is played at once at 60% pay. The streak is safe but does not grow. Counts for phrases and powers.' },
   { id: 'doubleOrNothing', name: 'Double or Nothing', icon: 'dice', color: '#c79a4b', rarity: 'rare', duration: 10, stack: 'blocked',
     blurb: 'Bet the next ten seconds.', rules: 'Everything pays double for 10 s. One miss or stray strum and you lose all of it, plus the streak. Needs 6 hits to pay out.' },
   { id: 'moshPit', name: 'Mosh Pit', icon: 'crowd', color: '#a63d2f', rarity: 'common', duration: 10, stack: 'extend', battle: true,
@@ -28,8 +28,8 @@ const solo = [
   { id: 'headsman', name: 'Headsman', icon: 'axe', color: '#efe6d2', rarity: 'uncommon', duration: 12, stack: 'refresh',
     blurb: 'Clean cuts only.', rules: 'For 12 s Perfects pay double, Greats pay as usual and Goods pay half.' },
   { id: 'venomDrip', name: 'Venom Drip', icon: 'drop', color: '#c6ff1f', rarity: 'uncommon', duration: 10, stack: 'extend',
-    blurb: 'Bad intentions add up.', rules: 'For 10 s every hit drips 1% Villainy into the meter, Perfects 1.5%.' },
-  { id: 'bribedJudge', name: 'Bribed Judge', icon: 'envelope', color: '#9c8f5f', rarity: 'common', duration: 12, stack: 'extend',
+    blurb: 'Bad intentions add up.', rules: 'For 10 s every hit drips 1% into the Rogue meter, Perfects 1.5%.' },
+  { id: 'bribedJudge', name: 'Friendly Judge', icon: 'envelope', color: '#9c8f5f', rarity: 'common', duration: 12, stack: 'extend',
     blurb: 'Close enough is perfect.', rules: 'For 12 s every hit is scored as a Perfect.' },
 ];
 const battle = [
@@ -48,7 +48,7 @@ const battle = [
   { id: 'difficultyUp', name: 'Difficulty Up', icon: 'stairs', color: '#8e1220', rarity: 'rare', duration: 8, stack: 'refresh',
     blurb: 'Hand them the hard version.', rules: 'From 1.5 s ahead, 8 s of their chart come from the next difficulty up. Experts get chords.', counter: 'The extra notes pay in full. Keep 80% of them and the meter jumps in your favour.' },
   { id: 'pickpocket', name: 'Pickpocket', icon: 'hand', color: '#8b8580', rarity: 'uncommon', duration: 0, stack: 'instant',
-    blurb: 'Take what they were saving.', rules: 'Steals the power they would fire next, or a phrase worth of Villainy, or 2% of their score.', counter: 'Spend powers instead of hoarding them. A 50-note streak slaps the hand away.' },
+    blurb: 'Take what they were saving.', rules: 'Takes the power they would fire next, or a phrase worth of their Rogue meter, or 2% of their score.', counter: 'Spend powers instead of hoarding them. A 50-note streak slaps the hand away.' },
   { id: 'earthquake', name: 'Earthquake', icon: 'crack', color: '#7a6248', rarity: 'uncommon', duration: 8, stack: 'refresh',
     blurb: 'Shake the floor on every bar.', rules: 'For 4 bars the highway shakes, and an aftershock on each downbeat knocks the multiplier down a step.', counter: 'Land a Great or better on the downbeat, or hold a note through it, and you keep your feet.' },
   { id: 'stageFright', name: 'Stage Fright', icon: 'eye', color: '#a9a2c2', rarity: 'uncommon', duration: 9, stack: 'refresh',
@@ -56,7 +56,7 @@ const battle = [
   { id: 'rustyStrings', name: 'Rusty Strings', icon: 'rust', color: '#9a5a2c', rarity: 'common', duration: 9, stack: 'extend',
     blurb: 'Hammer-ons stop working.', rules: 'From 1 s ahead, 9 s of hammer-ons and taps have to be strummed.', counter: 'Strum them all: rusted notes pay 50% extra.' },
   { id: 'venomLeak', name: 'Venom Leak', icon: 'leak', color: '#c6ff1f', rarity: 'uncommon', duration: 8, stack: 'refresh',
-    blurb: 'Drill a hole in their Villainy.', rules: 'Their Villainy meter drains by 4% a second for 8 s.', counter: 'Deploy it before it is gone, or plug the hole: every Perfect takes 0.6 s off.' },
+    blurb: 'Drill a hole in their Rogue meter.', rules: 'Their Rogue meter drains by 4% a second for 8 s.', counter: 'Deploy it before it is gone, or plug the hole: every Perfect takes 0.6 s off.' },
   { id: 'tinnitus', name: 'Tinnitus', icon: 'ear', color: '#d8d2c4', rarity: 'common', duration: 7, stack: 'refresh',
     blurb: 'Leave their ears ringing.', rules: 'Their lead sounds muffled under a high whine for 7 s.', counter: 'Play by eye. Every Perfect clears the ringing 0.5 s sooner.' },
 ];

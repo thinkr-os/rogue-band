@@ -29,13 +29,16 @@ const QUEUE = obj({ name: str('Tonight\'s set', 60), songs: need(list(str('', 20
 const PARTY = obj({ v: int(1), format: oneOf(['versus', 'setlist', 'relay']), players: need(list(obj({ name: need(str('', 24)), difficulty, handicap: num(0, -2, 2), points: stat, score: int(0), form: list(num(0, 0, 100), 200), wins: stat }), 8), x => x.length > 1), songs: need(list(str('', 200), 200), x => x.length > 0), auto: bool(true), turn: stat, results: list(RESULT, 400), pot: int(0), over: bool(), at });
 const DAILY = obj({ day: need(str('', 10)), songId: need(str('', 200)), name: str('The Daily', 60), twist: need(str('', 40)), contracts: strings(4), goals: need(list(GOAL, 3), x => x.length === 3), done: need(list(bool(), 3), x => x.length === 3), best: int(0), venue: need(str('', 40)), difficulty: maybe(difficulty) });
 const JOBLIST = obj({ day: need(str('', 10)), list: list(obj({ type: need(str('', 20)), n: int(1, 1), have: num(0, 0), set: strings(50), paid: bool(), since: str('', 10) }), 5) });
-const ROOM_SEAT = obj({ id: need(str('', 12)), kind: need(oneOf(['strings', 'keys', 'drums', 'mic'], '')), device: str('', 200), label: str('', 200), part: need(oneOf(['guitar', 'bass', 'drums', 'vocals'], '')), difficulty, name: str('', 14), color: str('', 20), noFail: bool(), frets: int(0, 0, 5), host: bool(), sure: bool(), who: str('', 40) });
+const ROOM_SEAT = obj({ id: need(str('', 12)), kind: need(oneOf(['strings', 'keys', 'drums', 'mic'], '')), device: str('', 200), label: str('', 200), part: need(oneOf(['guitar', 'bass', 'drums', 'vocals'], '')), difficulty, name: str('', 14), color: str('', 20), noFail: bool(), frets: int(0, 0, 5), host: bool(), sure: bool(), who: str('', 40), char: str('', 12) });
+const WEAR = obj(Object.fromEntries(Object.entries(OWN).map(([k, d]) => [k, str(d, 40)])));
+const CHARACTER = obj({ id: need(str('', 12)), name: need(str('', 14)), base: str('vane', 40), wear: map(WEAR), xp: num(0, 0, 1e7), seed: int(0), picks: list(str('', 8), 60), draws: stat, songs: stat, made: at });
 const MASTERY = obj({ m: num(0, 0, 1), best: num(0, 0, 100), speed: num(0, 0, 1), passes: stat, trend: list(num(0, 0, 100), 12), at });
 
 const SAVE = obj({
   version: int(SAVE_VERSION, 1), id: str('', 40), created: at, updated: at, name: str('', 40), xp: num(0, 0, 1e9), cash: num(0, 0, 1e9),
   look: obj(Object.fromEntries(Object.entries(STARTER_LOOK).map(([k, d]) => [k, str(d, 60)]))),
-  wardrobe: map(obj(Object.fromEntries(Object.entries(OWN).map(([k, d]) => [k, str(d, 40)])))), // what each character has on: see closet.js
+  wardrobe: map(WEAR), // what each of the seven has on when the machine plays them: see closet.js
+  roster: obj({ n: stat, active: str('', 12), list: list(CHARACTER, 24) }), // the characters people made: see people/roster.js
   owned: strings(), seenItems: strings(), gifts: strings(),
   lastVenue: maybe(str('', 40)), preferredVenue: str('auto', 40),
   stats: STATS_SHAPE, songs: map(SONG), scores: map(map(list(ROW, TOP))), history: list(HISTORY, HISTORY_MAX), favourites: strings(),

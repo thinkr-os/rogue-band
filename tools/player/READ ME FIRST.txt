@@ -15,15 +15,18 @@ YOUR OWN MUSIC
   .mid file all work. The game writes a part for every song on your own computer. Nothing is uploaded.
 
 THE FULL BAND (do this if you want to sing, or want the real guitar and drum parts of a song)
-  Open "Full band setup.html", press the button and pick this folder. It downloads about 670 MB, once, from the people
-  who made the models. After that the game takes your songs apart by itself while you are in the menus, about half a
-  minute a song on a good graphics card.
+  In the game, open Better Notes and press the button. It downloads 100 MB, once, from the people who made the models.
+  The button for lyrics fetches another 574 MB. After that the game takes your songs apart by itself while you are in
+  the menus, about half a minute a song on a good graphics card.
+  If your browser will not do it, "Full band setup.html" does the same into this folder.
 
 CONTROLS ON A KEYBOARD
-  Guitar   1 2 3 4 5 or A S D F G hold a fret, Enter or the up and down arrows strum, Space fires Villainy,
+  Guitar   1 2 3 4 5 or A S D F G hold a fret, Enter or the up and down arrows strum, Space goes Rogue,
            ' (the key beside Enter) is the whammy bar, \ uses a power, Esc pauses.
            Settings > Auto strum does the strumming for you.
-  Drums    D snare, F hi-hat, J tom, K crash, L floor tom, Space kick. Or a webcam and no drums at all.
+  Drums    D snare, F hi-hat, J tom, K crash, L floor tom, Space kick. Or a webcam and no drums at all:
+           open Air Drums, do the soundcheck, and hit the air with the red tips of the sticks I draw you. Hold sticks,
+           pens, wooden spoons or nothing. A hand's breadth is enough. Sit where the camera sees your hands.
   Singing  any microphone. Wear headphones, or it hears the original singer too.
   Plastic guitars plug in over USB. One the game does not know can be taught in half a minute.
 

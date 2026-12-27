@@ -15,6 +15,7 @@ import { ACHIEVEMENTS, checkAchievements, progressOf } from './achievements.js';
 import { songGoals, goalMet } from './goals.js';
 import { lockedItems, itemView, validLook, claimGifts, owns } from './shop.js';
 import { wornBy, isWear } from './closet.js';
+import { Roster } from './people/roster.js';
 import { normArtist } from './songs.js';
 import { money, num, duration, when, dayKey, dayNumber, pickBy } from './text.js';
 
@@ -22,22 +23,22 @@ const QUIPS = {
   fail: ['The amp survived. Your reputation did not.', 'Technically, it was a performance.', 'They will remember this. You should try not to.', 'Somebody threw a shoe. It was a good shoe.', 'Rehearsal. Call it a rehearsal.'],
   poor: ['You got to the end, and so did they.', 'Loud. Let us focus on loud.', 'A promising start, a promising end, and a middle.', 'Nobody asked for their money back. Nobody was brave enough.'],
   good: ['That is going on somebody\'s record.', 'The bouncers were nodding.', 'You could feel the neighbours moving out.', 'Better than it had any right to be.'],
-  great: ['Somebody fainted. Somebody else stole their shoes. Perfect night.', 'The council is holding an emergency meeting.', 'You did that on purpose, and everyone knows it.', 'The Heroes just cancelled a barbecue.'],
-  fc: ['Not one mistake. That is not talent, that is premeditation.', 'Nothing missed. Nobody spared.', 'They will find no evidence, because you left no gaps.'],
+  great: ['Somebody fainted. Somebody else is wearing their shoes. Perfect night.', 'The council is holding an emergency meeting.', 'You did that on purpose, and everyone knows it.', 'The Headliners just cancelled a barbecue.'],
+  fc: ['Not one mistake. That is not talent, that is no social life.', 'Nothing missed. Nobody spared.', 'The critics found no gaps, because you left none.'],
 };
 const tier = (r) => r.failed ? 'fail' : r.fc ? 'fc' : r.stars >= 5 ? 'great' : r.stars >= 3 ? 'good' : 'poor';
-const HEAD = { fail: ['Booed Off', 'Show Over', 'Unplugged'], poor: ['You Lived', 'It Happened', 'Good Enough'], good: ['Solid Offence', 'Nice Work', 'Loud And Clear'], great: ['Grand Theft Encore', 'Scandalous', 'Lock Up Your Speakers'], fc: ['The Perfect Crime', 'Flawless'] };
+const HEAD = { fail: ['Booed Off', 'Show Over', 'Unplugged'], poor: ['You Lived', 'It Happened', 'Good Enough'], good: ['Solid Racket', 'Nice Work', 'Loud And Clear'], great: ['Encore, Whether They Like It Or Not', 'Scandalous', 'Lock Up Your Speakers'], fc: ['The Perfect Set', 'Flawless'] };
 
 export class Profile extends Emitter {
   #store; #now; #timer = 0; #dirty = false; #handlers = {}; library = null;
   /** @param {{store?:SaveStore, now?:()=>number}} o */
   constructor({ store = new SaveStore(), now = Date.now } = {}) {
-    super(); this.#store = store; this.#now = now; const got = store.read(); this.recovered = null;
+    super(); this.#store = store; this.#now = now; this.roster = new Roster(this); const got = store.read(); this.recovered = null;
     if (got.data) { this.#adopt(got.data); if (got.damaged) this.recovered = 'Your save was damaged. The last good copy is back in place.'; }
     else { this.v = freshSave(now(), (Math.random() * 4294967296) >>> 0); claimGifts(this.v); this.fresh = true; }
     this.ready = this.#recover(got); this.#listen();
   }
-  #adopt(raw) { const r = loadSave(raw); if (r.newer) { this.#store.stash('newer', raw); this.recovered = 'This save comes from a newer version of the game. A copy was kept, and everything this version understands was loaded.'; } this.v = r.save; claimGifts(this.v); this.v.look = validLook(this.v); this.repairs = r.repairs; this.fresh = false; }
+  #adopt(raw) { const r = loadSave(raw); if (r.newer) { this.#store.stash('newer', raw); this.recovered = 'This save comes from a newer version of the game. A copy was kept, and everything this version understands was loaded.'; } this.v = r.save; claimGifts(this.v); this.roster.mend(); if (this.#open) this.roster.ensure(); this.v.look = validLook(this.v); this.repairs = r.repairs; this.fresh = false; }
   /** localStorage came up empty or damaged: the IndexedDB mirror may know better. */
   async #recover(got) {
     if (!got.data || got.damaged) { const b = await this.#store.readBackup(); if (b && (!got.data || b.rev > got.rev) && !(this.fresh && this.v.stats.songs)) { this.#adopt(b.data); this.#store.rev = b.rev; this.recovered = 'Your save was recovered from the backup.'; this.save(); this.emit('change'); } }
@@ -56,6 +57,9 @@ export class Profile extends Emitter {
     clearTimeout(this.#timer); this.#timer = 0; if (!this.#dirty) return true; this.#dirty = false; this.v.updated = this.#now(); const ok = this.#store.write(this.v);
     if (!ok && !this.warned) { this.warned = true; this.emit('saveFailed', { text: 'The browser would not store your progress here. A backup is being kept, but export your save to be safe.' }); } return ok;
   }
+  #open = false;
+  /** Whoever has been playing gets a character out of it. The game calls this once; without it a save from before stays as it is. */
+  people() { this.#open = true; this.roster.ensure(); return this.ready.then(() => this.roster.ensure()); }
   /** Career, Heist, challenges and so on plug in here; results are routed by request.context.kind. */
   use(kind, handler) { this.#handlers[kind] = handler; return this; }
   now() { return this.#now(); }
@@ -68,7 +72,7 @@ export class Profile extends Emitter {
   }
   rename(name) { this.v.name = String(name).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24); this.touch(); this.emit('change'); return this.v.name; }
   /** What src/render needs to dress the stage. `wear` is only there when somebody has changed clothes: {villain id: {body?, head?, extra?, dye?, pattern?}}. */
-  look() { const wear = wornBy(this.v, id => owns(this.v, id)); return { ...this.v.look, ...(wear ? { wear } : {}) }; }
+  look() { const c = this.roster.active, wear = wornBy(c ? { wardrobe: { ...this.v.wardrobe, [c.base]: c.wear[c.base] } } : this.v, id => owns(this.v, id)); return { ...this.v.look, ...(c ? { villain: c.base } : {}), ...(wear ? { wear } : {}) }; }
   setPref(key, value) { if (key !== 'preferredVenue' && key !== 'lastVenue') return; if (this.v[key] === value) return; this.v[key] = value; this.touch(); this.emit('change'); }
   addCash(delta, why) { const d = Math.round(delta); this.v.cash = Math.max(0, this.v.cash + d); if (d > 0) this.v.stats.earned += d; else this.v.stats.spent -= d; this.touch(); this.emit('cash', { delta: d, cash: this.v.cash, why }); }
   addXp(n) { const a = levelOf(this.v.xp).level; this.v.xp += n; const b = levelOf(this.v.xp).level, ups = []; for (let l = a + 1; l <= b; l++) { ups.push({ level: l, rank: rankOf(l) }); this.emit('levelUp', ups.at(-1)); } this.v.counters.level = Math.max(this.v.counters.level || 1, b); this.touch(); return ups; }
@@ -99,7 +103,7 @@ export class Profile extends Emitter {
     const goals = []; if (song && !r.failed && !pass) for (const g of songGoals(songId, difficulty)) if (!song.goals.includes(g.id) && goalMet(g, r)) { song.goals.push(g.id); goals.push({ text: g.text, cash: g.cash }); }
     const jobs = !pass && this.#handlers.jobs?.track?.(r, c) || [], extra = [...(part.extra || [])];
     if (goals.length) extra.push({ id: 'goals', label: goals.length > 1 ? `${goals.length} song goals` : `Goal: ${goals[0].text}`, amount: goals.reduce((s, g) => s + g.cash, 0) });
-    for (const j of jobs) extra.push({ id: 'job', label: `Side job: ${j.text}`, amount: j.cash });
+    for (const j of jobs) extra.push({ id: 'job', label: `Side gig: ${j.text}`, amount: j.cash });
     const fixed = part.cash || (part.noCash ? { lines: [], total: 0 } : null); let cash;  // a Heist pays in swag until the run ends
     if (fixed) { const lines = [...fixed.lines, ...extra.map(e => ({ ...e, text: money(e.amount) }))], total = lines.reduce((n, l) => n + l.amount, 0); cash = { lines, total, text: money(total) }; } else cash = payout({ r: paid, difficulty, door: part.door || null, beatBest, repeats: part.door ? 0 : repeats, extra });
     const due = cash.total - (part.cash?.paid ? part.cash.total : 0);
@@ -110,10 +114,11 @@ export class Profile extends Emitter {
     v.history.unshift({ songId, title: meta?.title || '', artist: meta?.artist || '', difficulty, mode: guest ? 'party' : kind, score: r.score, stars: r.stars, percent: r.percent, fc: r.fc, failed: r.failed, at: now, cash: cash.total }); v.history.length = Math.min(v.history.length, HISTORY_MAX);
     const unlocks = (part.unlocks || []).filter(u => !isWear(ITEM[u.id])), open = new Set(lockedItems(v).map(i => i.id)), news = [...new Set([...locked].filter(id => !open.has(id)).concat(v.owned.filter(id => !had.has(id))))];
     for (const id of news) if (!isWear(ITEM[id])) { const i = itemView(v, id); if (!unlocks.some(u => u.id === id)) unlocks.push({ kind: 'item', id, name: i.name, text: i.state === 'owned' ? 'Yours now' : `In the shop for ${i.priceText}` }); }
+    const people = this.roster.award({ request, results, failed, chart, host: me }); for (const p of people) if (p.ups) unlocks.push({ kind: 'feature', id: `skills:${p.id}`, name: `${p.name}: level ${p.level}`, text: `${p.points} ${p.points === 1 ? 'point' : 'points'} to spend in the skill tree` });
     const clothes = this.#clothes(news.filter(id => isWear(ITEM[id]))); if (clothes) unlocks.push(clothes);
     for (const u of unlocks) this.emit('unlock', u);
     const k = tier(paid), seed = `${songId}${v.stats.songs}`; this.save();
-    const out = { news: booked, headline: part.headline || pickBy(HEAD[k], seed), quip: part.quip || pickBy(QUIPS[k], seed + 'q'), failed: r.failed, cash, xp: { ...xp, before, after: this.header(), levelUps }, highScore: high, unlocks, achievements: earned, goals, mode: part.view || null, next: this.#next({ request, r, part, song, songId, difficulty }) };
+    const out = { news: booked, headline: part.headline || pickBy(HEAD[k], seed), quip: part.quip || pickBy(QUIPS[k], seed + 'q'), failed: r.failed, cash, xp: { ...xp, before, after: this.header(), levelUps }, highScore: high, unlocks, achievements: earned, goals, ...(people.length ? { people } : {}), mode: part.view || null, next: this.#next({ request, r, part, song, songId, difficulty }) };
     this.emit('change'); return out;
   }
   /** New clothes are one line on the results page, however many there are: what is already yours first, else what is for sale now. The rest is marked in the wardrobe. */
@@ -168,18 +173,18 @@ export class Profile extends Emitter {
     const s = this.v.stats, acc = s.hits + s.misses ? s.hits / (s.hits + s.misses) * 100 : 0, songs = Object.entries(this.v.songs), fav = songs.sort((a, b) => b[1].plays - a[1].plays)[0]?.[1], art = Object.entries(this.v.artists).sort((a, b) => b[1] - a[1])[0];
     const artName = art && Object.values(this.v.songs).find(x => normArtist(x.artist) === art[0])?.artist;
     return [
-      { title: 'Rap sheet', rows: [['Songs played', num(s.songs)], ['Songs finished', num(s.clears)], ['Booed off', num(s.fails)], ['Time on stage', duration(s.seconds)], ['Days active', `${num(s.days)} (best run ${num(s.bestDayStreak)})`]] },
+      { title: 'On stage', rows: [['Songs played', num(s.songs)], ['Songs finished', num(s.clears)], ['Booed off', num(s.fails)], ['Time on stage', duration(s.seconds)], ['Days active', `${num(s.days)} (best run ${num(s.bestDayStreak)})`]] },
       { title: 'Hands', rows: [['Notes hit', num(s.hits)], ['Hit rate', `${acc.toFixed(1)}%`], ['Perfect hits', num(s.perfects)], ['Longest streak', num(s.bestStreak)], ['Full combos', num(s.fcs)], ['Five-star shows', num(s.fiveStars)], ['Stray strums', num(s.overstrums)]] },
-      { title: 'Methods', rows: [['Villainy deployed', num(s.villainy)], ['Powers fired', num(s.powers)], ['Shred Rolls', num(s.rolls)], ['Drops', num(s.drops)], ['Songs under Contract', num(s.contracts)], ['Heroes beaten', `${num(s.battlesWon)} of ${num(s.battlesWon + s.battlesLost)}`]] },
-      { title: 'Money', rows: [['Earned', money(s.earned)], ['Spent', money(s.spent)], ['In hand', money(this.v.cash)], ['Heists pulled off', `${num(this.v.heist.wins)} of ${num(this.v.heist.runs)}`]] },
-      { title: 'Known associates', rows: [['Most played song', fav ? `${fav.title || 'Untitled'} (${fav.plays})` : 'None yet'], ['Most played artist', artName || 'None yet'], ['Different songs', num(songs.length)], ['Different artists', num(Object.keys(this.v.artists).length)]] },
+      { title: 'Methods', rows: [['Times gone Rogue', num(s.villainy)], ['Powers fired', num(s.powers)], ['Shred Rolls', num(s.rolls)], ['Drops', num(s.drops)], ['Songs under Contract', num(s.contracts)], ['Headliners beaten', `${num(s.battlesWon)} of ${num(s.battlesWon + s.battlesLost)}`]] },
+      { title: 'Money', rows: [['Earned', money(s.earned)], ['Spent', money(s.spent)], ['In hand', money(this.v.cash)], ['Rogue Tours finished', `${num(this.v.heist.wins)} of ${num(this.v.heist.runs)}`]] },
+      { title: 'Known influences', rows: [['Most played song', fav ? `${fav.title || 'Untitled'} (${fav.plays})` : 'None yet'], ['Most played artist', artName || 'None yet'], ['Different songs', num(songs.length)], ['Different artists', num(Object.keys(this.v.artists).length)]] },
     ].map(g => ({ title: g.title, rows: g.rows.map(([label, value]) => ({ label, value })) }));
   }
 
   // ---------- moving a save around
   exportJSON() { return JSON.stringify({ app: 'guitar-villain', exported: new Date(this.#now()).toISOString(), save: this.v }, null, 1); }
   exportBlob() { return new Blob([this.exportJSON()], { type: 'application/json' }); }
-  exportName() { return `guitar-villain-${(this.v.name || 'save').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'save'}-${dayKey(this.#now())}.json`; }
+  exportName() { return `rogue-band-${(this.v.name || 'save').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'save'}-${dayKey(this.#now())}.json`; }
   importJSON(text) {
     let x; try { x = JSON.parse(text); } catch { return { ok: false, error: 'That file is not a save. It could not be read as JSON.' }; } const raw = x?.save ?? x;
     if (!looksLikeSave(raw)) return { ok: false, error: `That file is JSON, but not a ${NAME} save.` };

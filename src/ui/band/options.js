@@ -21,7 +21,7 @@ export const ROW = {
   vocalGuide: { key: 'vocalGuide', name: 'Original singer', type: 'slider', min: 0, max: 1, step: .05, fmt: guideSays, text: 'How loud the real singer stays while you sing. Needs a song that has been taken apart.' },
   vocalAutoDuck: { key: 'vocalAutoDuck', name: 'Quieter when speakers leak', type: 'toggle', text: 'When the microphone hears the original singer out of the speakers, that singer is turned down by itself. Otherwise they would be collecting your points.' },
   vocalWords: { key: 'vocalWords', name: 'Words on screen', type: 'toggle', text: 'Off for people who know the song. Or think they do.' },
-  vocalShout: { key: 'vocalShout', name: 'A shout fires Villainy', type: 'toggle', text: 'One clear loud shout in a gap opens the tank. Off if your singing is mostly shouting anyway.' },
+  vocalShout: { key: 'vocalShout', name: 'A shout goes Rogue', type: 'toggle', text: 'One clear loud shout in a gap and you go Rogue. Off if your singing is mostly shouting anyway.' },
   vocalMonitor: { key: 'vocalMonitor', name: 'Hear yourself', type: 'toggle', text: 'Plays your voice back to you. Only with headphones: through speakers it howls.' },
   vocalSpeed: { key: 'vocalSpeed', name: 'How fast the notes come', type: 'slider', min: .7, max: 1.5, step: .05, fmt: v => `${Math.round(v * 100)}%`, text: 'Slower shows more of what is coming. Faster gives long words more room.' },
   vocalTextSize: { key: 'vocalTextSize', name: 'Size of the words', type: 'slider', min: .8, max: 1.25, step: .05, fmt: v => `${Math.round(v * 100)}%`, text: 'For people who sing from the sofa. Bigger words push the instruments down a little.' },
@@ -37,6 +37,7 @@ export const SING_CATEGORY = { id: 'singing', name: 'Singing', rows: [
 ] };
 export const BAND_CATEGORY = { id: 'band', name: 'Band', rows: [
   { name: 'Start a band', type: 'action', go: 'band', text: 'One to four people, each with their own part and difficulty.' },
+  { name: 'Better notes and lyrics', type: 'action', go: 'better', value: (c) => { const X = c.app.extras; return !X ? '' : X.has('words') && X.has('notes') ? 'installed' : X.has('notes') ? 'notes installed' : 'not installed'; }, text: 'Two free extras: one splits songs into instruments, the other writes down the words. Fetch them, or remove them again.' },
   ROW.guitarSource, ROW.bandFill, ROW.separateInBackground, ROW.stemsLimitGB,
 ] };
 export const SING_TEXT = SING_NOTE;

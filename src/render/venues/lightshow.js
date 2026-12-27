@@ -16,7 +16,7 @@ const _c = new Color(), _v = new Vector3(), sat = (c) => 1 - Math.min(c.r, c.g, 
  * beat, slam on the one), and overrides everything for Villainy, failure and encores.
  */
 export class LightShow {
-  constructor({ rig, fx = {}, wall = null, venueId = 'foundry', lead = [0, 2.5, -2], stage = { w: 14, d: 9 }, engine = null, house = null }) {
+  constructor({ rig, fx = {}, wall = null, venueId = 'foundry', lead = [0, 2.5, -2], stage = { w: 14, d: 9 }, engine = null, house = null, outdoor = false }) {
     this.rig = rig; this.fx = fx; this.wall = wall; this.venueId = venueId; this.engine = engine; this.stage = stage; this.house = house; this.mode = 'menu'; this.plan = []; this.palette = PALETTES[0]; this.look = LOOKS.menu; this.lookId = 'menu';
     this.level = 1; this.blackout = 0; this.flashOut = 0; this.starAge = 9; this.failAge = -1; this.after = 9; this.sectionAt = 0; this.cool = {}; this.wasDrop = 0; this.lowRock = 0; this.power = 1; this.key = new Color(); this.wallSwap = 0; this.finale = false;
     // console state handed to looks; one object, reused
@@ -31,7 +31,7 @@ export class LightShow {
       strobe: (hz) => c.calm ? .25 : (Math.sin(c.t * hz * 6.2832) > .2 ? 1 : 0),
       laser(on, col, fan = .5, roll = 0, tilt = 0) { for (const h of rig.laserHeads) { h.want = on; h.color.copy(col); h.fanTo = fan; h.roll = roll * (h.p.x < 0 ? -1 : 1); h.tilt = tilt; } }
     };
-    if (venueId === 'coast') rig.front = 1.7;
+    if (outdoor) rig.front = 1.7;
     // where the players stand; the lamps that belong to a player follow them once the director has found the band
     const A = anchorsFor(stage.w); this.cast = null; c.mark = { lead: c.lead }; for (const k of ['bass', 'singer', 'drums']) c.mark[k] = A[k].position.clone().setY(A[k].position.y + (k === 'drums' ? 1.05 : 1.42)); this.face = {}; for (const f of rig.groups.key || []) f.track = this.face[f.role] ||= c.mark[f.role].clone();
     this.tick = 0;

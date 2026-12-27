@@ -26,9 +26,9 @@ if (!process.env.WD_PAGE) test('the wardrobe', all, async (t) => { await Promise
     const r = await page(W, `const out={};await press('pageup');out.up=last().who;await press('pagedown');out.down=last().who;await press('right');out.right=last().slot;await press('left');out.left=last().slot;document.querySelectorAll('.screen.in .wd-one')[3].click();await wait(60);out.face=last().who;document.querySelectorAll('.screen.in .sh-tab')[3].click();await wait(60);out.tab=last().slot;return out;`);
     assert.deepEqual(r, { up: 'gorehorn', down: 'vane', right: 'head', left: 'body', face: 'hollow', tab: 'dye' });
   }),
-  t.test('from the Black Market and back to the same line, from the shelf and from a villain', async () => {
+  t.test('from the Gear Shop and back to the same line, from the shelf and from a rogue', async () => {
     const r = await page('?rich=1&heist=old&screen=shop&fake=1', `const out={};await go('down','alt3');out.villain=[ui.router.id,last().who];await press('back');out.back=[ui.router.id,on(),$('.sh-tab.on').textContent];await go('alt1','down','down');out.line=on();await press('confirm');out.shelf=[ui.router.id,last().who];await press('back');out.again=[ui.router.id,on()===out.line,$('.sh-tab.on').textContent];return out;`);
-    assert.deepEqual(r.villain, ['wardrobe', 'stitch']); assert.equal(r.back[0], 'shop'); assert.match(r.back[1], /Jack Stitch/); assert.equal(r.back[2], 'Villains'); assert.deepEqual(r.shelf, ['wardrobe', 'boiler']); assert.deepEqual(r.again, ['shop', true, 'Wardrobe']);
+    assert.deepEqual(r.villain, ['wardrobe', 'stitch']); assert.equal(r.back[0], 'shop'); assert.match(r.back[1], /Jack Stitch/); assert.equal(r.back[2], 'Rogues'); assert.deepEqual(r.shelf, ['wardrobe', 'boiler']); assert.deepEqual(r.again, ['shop', true, 'Wardrobe']);
   }),
   t.test('from the Heist, one player: the plan and the list of people', async () => {
     const r = await page('?rich=1&heist=old&screen=heist&fake=1', `const out={};await go('down','alt2');out.who=on();await press('alt3');out.to=[ui.router.id,last().who];await press('back');out.plan=[ui.router.id,on()===out.who];await go('confirm','down','down','down','alt3');out.locked=last().who;await press('back');out.people=[$('h1').textContent,on()];await press('back');out.home=on()===out.who;return out;`);

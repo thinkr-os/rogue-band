@@ -16,6 +16,8 @@ export class Ingest extends Emitter {
   constructor({ library, stems, lyrics = null, settings, write, versions, decode, release = null }) { super(); Object.assign(this, { library, stems, lyrics, settings, write, versions, decode, release }); }
   /** Is there a separator, and something to run it on? Asked again now and then: packs may be added while the game is open. */
   async ready() { const t = Date.now(); if (this.#ok === null || (!this.#ok && t - this.#okAt > 30000)) { this.#okAt = t; this.#ok = await this.stems.available().catch(() => false); } return this.#ok; }
+  /** A separator came or went: ask again at once. */
+  recheck() { this.#ok = null; this.#failed.clear(); }
   /** What the guitar of this song follows: its own wish, else the house rule. */
   source(meta) { const s = meta?.guitarSource || this.settings.get('guitarSource'); return SOURCES.includes(s) ? s : 'auto'; }
   stale(meta) { return isStale(meta, this.versions); }

@@ -134,7 +134,8 @@ export class LightRig {
       });
     }, 'void')();
     if (forward) {
-      const fill = this.probes ? this.probes.irradiance(positionWorld, normalWorld) : vec3(this.bounce).mul(normalWorld.y.mul(-.25).add(1));
+      const mirrored = builder.renderer.getRenderTarget()?.texture?.name === 'mirror'; // a planar mirror does without the four probe volumes: with them a dressed surface needs 17 samplers, and a stage may have 16
+      const fill = this.probes && !mirrored ? this.probes.irradiance(positionWorld, normalWorld) : vec3(this.bounce).mul(normalWorld.y.mul(-.25).add(1));
       builder.context.irradiance.addAssign(fill.add(this.ambient(normalWorld)));
     }
   }

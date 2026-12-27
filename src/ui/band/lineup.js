@@ -92,13 +92,13 @@ export class LineUp {
    * `input` = which of the InputManager's players a neck is (0 or 1), -1 for camera and microphones.
    */
   players() {
-    let neck = 0; return this.places.map((s, i) => s && !s.ghost ? { seat: 0, place: i, part: s.part, track: s.part, kind: s.kind, device: s.device, label: s.label, input: s.kind === 'strings' || s.kind === 'keys' ? neck++ : -1, difficulty: s.difficulty, name: this.title(i), color: s.color, hex: inkHex(s.color), noFail: !!s.noFail, ...(s.id ? { id: s.id } : {}), ...(s.frets ? { frets: s.frets } : {}) } : null).filter(Boolean).map((p, k) => ({ ...p, seat: k }));
+    let neck = 0; return this.places.map((s, i) => s && !s.ghost ? { seat: 0, place: i, part: s.part, track: s.part, kind: s.kind, device: s.device, label: s.label, input: s.kind === 'strings' || s.kind === 'keys' ? neck++ : -1, difficulty: s.difficulty, name: this.title(i), color: s.color, hex: inkHex(s.color), noFail: !!s.noFail, ...(s.id ? { id: s.id } : {}), ...(s.frets ? { frets: s.frets } : {}), ...(s.char ? { char: s.char } : {}) } : null).filter(Boolean).map((p, k) => ({ ...p, seat: k }));
   }
   /** Parts the band wants that the song does not have. `has` = {guitar: bool, …}, null while unknown. */
   missing(has) { return has ? [...new Set(this.seated.map(s => s.part))].filter(p => has[p] === false) : []; }
   save() { return this.places.map(s => s ? clean(s) : null); }
 }
 /** What stays with a place when its instrument changes. */
-const keep = (s) => ({ difficulty: s.difficulty, name: s.name || '', noFail: !!s.noFail, ...(s.frets ? { frets: s.frets } : {}) });
+const keep = (s) => ({ difficulty: s.difficulty, name: s.name || '', noFail: !!s.noFail, ...(s.frets ? { frets: s.frets } : {}), ...(s.char ? { char: s.char, who: s.who } : {}) });
 const clean = (s) => ({ kind: s.kind, device: s.device || '', label: s.label || '', part: s.part, difficulty: DIFFICULTIES.includes(s.difficulty) ? s.difficulty : 'medium', name: String(s.name || '').slice(0, 14), color: inksFor(s.part).some(c => c[0] === s.color) ? s.color : '', noFail: !!s.noFail });
 export { PARTS, DIFFICULTIES };

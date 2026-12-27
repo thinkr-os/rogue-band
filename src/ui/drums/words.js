@@ -37,7 +37,7 @@ export function explain(e) {
 }
 /** What the kick setting means right now, short enough for a row. mode = what the camera has settled on, null while it has seen nothing. */
 export const kickSays = (v, mode, key) => v === 'auto' ? mode ? `Auto: ${mode === 'key' ? keyName(key) : KICK_NAME[mode].toLowerCase()}` : 'Auto' : v === 'key' ? /^(Pad|Mouse)/.test(key) ? keyName(key) : `A key: ${keyName(key)}` : KICK_NAME[v];
-export const KICK_NAME = { auto: 'Whatever I can see', foot: 'Your foot', knee: 'Your knee', key: 'A key' };
+export const KICK_NAME = { auto: 'Whatever I can see', foot: 'Your foot', knee: 'Your knee', key: 'A key', self: 'It plays itself' };
 /** Kick keys are stored as KeyboardEvent.code, 'Mouse0'.. or 'Pad0'.. (gamepad button). Foot pedals over USB arrive as one of the three. */
 export const keyName = (c) => { if (!c) return 'none'; const m = /^Mouse(\d+)$/.exec(c), p = /^Pad(\d+)$/.exec(c); return m ? ['Left click', 'Middle click', 'Right click'][m[1]] || `Mouse button ${+m[1] + 1}` : p ? `Controller button ${+p[1] + 1}` : keyLabel(c); };
 /** What the song screen says next to each difficulty, instead of counting frets. */

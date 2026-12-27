@@ -22,7 +22,7 @@ export const HEROES = {
     attacks: [
       { id: 'keychange', name: 'Key Change', use: 'laneSwap', when: { section: ['chorus'] }, cooldown: 32, tell: 1.9, line: 'Up a semitone! And the rest of you, too!' },
       { id: 'candlelight', name: 'Candlelight Moment', use: 'blackout', when: { section: ['breakdown', 'build'] }, cooldown: 30, tell: 1.8, line: 'Lights down. Hands together. Not like that.' },
-      { id: 'absolution', name: 'Absolution', use: 'venomLeak', when: { starReady: true }, cooldown: 34, tell: 1.7, line: 'Let that wickedness out, sweetheart.' } ],
+      { id: 'absolution', name: 'Absolution', use: 'venomLeak', when: { starReady: true }, cooldown: 34, tell: 1.7, line: 'Let that racket out, sweetheart.' } ],
     weak: { sections: ['verse', 'intro'], skill: -.16, push: 1.45, hint: 'She is waiting for the big chorus. Get ahead in the verses.' }, phases: [{ below: .32, skill: .05, cooldown: .8 }],
   },
   chip: {
@@ -32,7 +32,7 @@ export const HEROES = {
       phase: ['Shirt is coming off. It is happening.'], win: ['Four hundred and one!'], lose: ['Is this... a frown? Is this what they feel like?'] },
     attacks: [
       { id: 'whistle', name: 'The Whistle', use: 'tinnitus', when: { streak: 30 }, cooldown: 26, tell: 1.6, line: '*wheeeet* No heavy petting!' },
-      { id: 'wave', name: 'Rogue Wave', use: 'earthquake', when: { section: ['drop', 'chorus'] }, cooldown: 32, tell: 1.8, line: 'Surf is UP, bad guy!' },
+      { id: 'wave', name: 'Rogue Wave', use: 'earthquake', when: { section: ['drop', 'chorus'] }, cooldown: 32, tell: 1.8, line: 'Surf is UP, new kid!' },
       { id: 'sunscreen', name: 'Factor Fifty', use: 'blackout', when: { below: .4 }, cooldown: 28, tell: 1.6, line: 'Hold still, you missed a bit!' } ],
     weak: { sections: ['breakdown', 'intro'], skill: -.2, push: 1.5, hint: 'He poses whenever it goes quiet. Punish the breakdowns.' }, phases: [{ below: .3, skill: .06, cooldown: .75 }],
   },
@@ -72,15 +72,15 @@ export const HEROES = {
     weak: { sections: ['drop'], skill: -.18, push: 1.45, hint: 'Nobody can write down a drop. She freezes in it.' }, phases: [{ below: .36, skill: .04, cooldown: .8 }, { below: .18, skill: .07, cooldown: .6 }],
   },
   max: {
-    id: 'max', name: 'Max Halcyon', title: 'The Hero (He Trademarked It)', skill: .85, personality: 'clutch', color: '#fff2cf', guitar: 'solid gold, purely for the photographs', bio: 'The jaw. The cape. The key to the city, worn as a necklace. Nobody has ever beaten him, because nobody was ever rude enough to try.',
+    id: 'max', name: 'Max Halcyon', title: 'The Headliner (He Trademarked It)', skill: .85, personality: 'clutch', color: '#fff2cf', guitar: 'solid gold, purely for the photographs', bio: 'The jaw. The cape. The key to the city, worn as a necklace. Nobody has ever beaten him, because nobody was ever rude enough to try.',
     taunts: {
-      intro: ['Every story needs a villain, friend. That is how they know it is about me.', 'I would like to thank my opponent for standing slightly to my left.'], attack: ['For Goodwell! And the merchandise!', 'Behold: consequences!'], playerStreak: ['They are cheering. At YOU. That is a mistake, surely.'], playerMiss: ['Stay down. It is a better picture.'], hurt: ['My cape is dry-clean only!', 'Who let him DO that?'],
+      intro: ['Every headliner needs a support act, friend. That is how they know it is about me.', 'I would like to thank my opponent for standing slightly to my left.'], attack: ['For Goodwell! And the merchandise!', 'Behold: consequences!'], playerStreak: ['They are cheering. At YOU. That is a mistake, surely.'], playerMiss: ['Stay down. It is a better picture.'], hurt: ['My cape is dry-clean only!', 'Who let him DO that?'],
       phase: ['Fine. No more Mister Extremely Nice Guy.', 'CUE THE EAGLE!'], win: ['And the city was saved! Autographs are to the left!'], lose: ['But I am... it says so on the mug...'] },
     attacks: [
       { id: 'anthem', name: 'City Anthem', use: 'ampFire', when: { section: ['chorus', 'drop'] }, cooldown: 28, tell: 1.6, line: 'Lighters up, Goodwell!' },
-      { id: 'justice', name: 'Swift Justice', use: 'whammyBomb', when: { starReady: true }, cooldown: 32, tell: 1.6, line: 'Special delivery, evildoer!' },
+      { id: 'justice', name: 'Swift Exit', use: 'whammyBomb', when: { starReady: true }, cooldown: 32, tell: 1.6, line: 'Special delivery for the support act!' },
       { id: 'photo', name: 'Photo Opportunity', use: 'stageFright', when: { streak: 50 }, cooldown: 32, tell: 1.6, line: 'Look at the camera! No, the OTHER camera!' },
-      { id: 'finale', name: 'Heroic Finale', use: 'difficultyUp', when: { below: .3 }, cooldown: 38, tell: 2, line: 'This is the bit where I win!' } ],
+      { id: 'finale', name: 'Grand Finale', use: 'difficultyUp', when: { below: .3 }, cooldown: 38, tell: 2, line: 'This is the bit where I win!' } ],
     weak: { sections: ['solo', 'intro'], skill: -.13, push: 1.35, hint: 'He plays solos for the cameras. That is your opening.' }, phases: [{ below: .45, skill: .02, cooldown: .85 }, { below: .22, skill: .05, cooldown: .6 }],
   },
 };

@@ -19,7 +19,7 @@ Every one of the seven characters can be dressed. Five slots: **body** (outfit),
 
 ## Rules for a piece
 - Different in **silhouette or colour from the back of a stage**, not a shade. `test/wardrobe.<who>.test.mjs` measures it.
-- The villain stays who they are: Vane is a doctor with a beak-like menace, Hollow keeps the vow, Static has a visor, Gorehorn is a beast. Horror-poster villainy, everybody clothed, nothing sexualised. No real brands, bands, teams or people.
+- The villain stays who they are: Vane is a doctor with a beak-like menace, Hollow keeps the vow, Static has a visor, Gorehorn is a beast. Gig-poster horror, everybody clothed, nothing sexualised. No real brands, bands, teams or people.
 - **No more triangles than their usual clothes**, no more than 24 extra bones, about the same sculpting time. One mesh, one draw call, no new materials.
 - It has to survive playing: guitar in front, strap over the left shoulder, arms up, jumps, drums (Boiler, Gorehorn), singing (Vesper, Static, Vane).
 - Names: two to four words, at most 26 characters. Text: one dry, short line, at most 100 characters, no em or en dashes. East Coast Canada and British jokes are welcome.

@@ -12,18 +12,18 @@ import { Status } from './status.js';
  * being decided, in words: Cover, the Alarm, the amp, the class gauge, the room, whoever is being hit, things on the floor, and every choice spelled out.
  * Same shape as PlayerHud. The raid is attached to the session after the HUD is built, so it is picked up on the first frame that has one.
  */
-const LINE = { denser: 'more notes, more loot', sparser: 'fewer notes, more claws', bass: 'the bass line' }, HAZ = Object.fromEntries(HAZARDS.map(z => [z.id, z.name])), FRETS = ['g', 'r', 'y', 'b', 'o'], LANES = ['Green', 'Red', 'Yellow', 'Blue', 'Orange'], pct = (x) => (Math.round(Math.max(0, Math.min(1, x)) * 200) / 200).toFixed(3);
+const LINE = { denser: 'more notes, more prizes', sparser: 'fewer notes, more claws', bass: 'the bass line' }, HAZ = Object.fromEntries(HAZARDS.map(z => [z.id, z.name])), FRETS = ['g', 'r', 'y', 'b', 'o'], LANES = ['Green', 'Red', 'Yellow', 'Blue', 'Orange'], pct = (x) => (Math.round(Math.max(0, Math.min(1, x)) * 200) / 200).toFixed(3);
 const HEAD = { door: 'Pick a door', ware: 'Buy something', deal: 'Take the deal?' }, SMALL = new Set(['swag', 'cover', 'cool', 'guard', 'charge', 'star', 'power']), isBad = (fx) => fx.bad;
 
 /** Cover, big. Damage leaves a pale trail behind, Guard lies on top in brass. */
 class Cover {
   constructor() {
-    this.n = new Digits(3, 'sten'); this.of = h('span'); this.word = h('span.sten', null, 'Cover'); this.shield = h('b.rc-shield', null, ic('iron_streak'), h('span')); this.pop = h('b.rc-pop.sten'); this.bar = h('i.rc-fill'); this.lag = h('i.rc-lag'); this.guard = h('i.rc-guard');
+    this.n = new Digits(3, 'sten'); this.of = h('span'); this.word = h('span.sten', null, 'Morale'); this.shield = h('b.rc-shield', null, ic('iron_streak'), h('span')); this.pop = h('b.rc-pop.sten'); this.bar = h('i.rc-fill'); this.lag = h('i.rc-lag'); this.guard = h('i.rc-guard');
     this.el = h('div.rc.paper', null, h('div.rc-top', null, h('div.rc-w', null, this.word, this.of), this.shield, this.n.el), h('div.rc-bar', null, this.lag, this.bar, this.guard), this.pop); this.v = this.g = this.m = -1; this.k = 0;
   }
   set(cover, max, guard, safe = 0) {
     const c = Math.ceil(cover - .001), g = Math.round(guard), k = Math.ceil(safe);
-    if (c !== this.v || max !== this.m) { this.v = c; this.m = max; this.n.set(c); text(this.of, `of ${Math.round(max)}`); const s = `scaleX(${pct(cover / max)})`, low = c < max * .3; css(this.bar, 'transform', s); css(this.lag, 'transform', s); toggle(this.el, 'low', low); this.rest = c <= 0 ? 'Cover is gone' : low ? 'Cover is thin' : 'Cover'; if (!k) text(this.word, this.rest); }
+    if (c !== this.v || max !== this.m) { this.v = c; this.m = max; this.n.set(c); text(this.of, `of ${Math.round(max)}`); const s = `scaleX(${pct(cover / max)})`, low = c < max * .3; css(this.bar, 'transform', s); css(this.lag, 'transform', s); toggle(this.el, 'low', low); this.rest = c <= 0 ? 'Morale is gone' : low ? 'Morale is low' : 'Morale'; if (!k) text(this.word, this.rest); }
     if (k !== this.k) { this.k = k; text(this.word, k > 0 ? `Safe for ${k}` : this.rest); toggle(this.el, 'safe', k > 0); }
     if (g !== this.g) { this.g = g; css(this.guard, 'transform', `scaleX(${pct(guard / max)})`); toggle(this.shield, 'on', g > 0); if (g > 0) text(this.shield.lastChild, g); }
   }
@@ -111,7 +111,7 @@ export class RaidHud {
     limelight: (e) => { if (e.lane >= 0 && this.told.lit++ < 2) this.say({ big: 'Limelight', small: 'Stay on the lit fret', rank: 3, key: 'lit' }); },
     shrine: (e) => { if (e.deal) this.say({ big: `Signed: ${e.name}`, small: e.price, icon: 'contract', cls: 'red', rank: 3, key: 'ask', dur: 2.4 }); },
     ware: (e) => this.say(e.bought ? { big: `Bought ${e.ware.name}`, icon: e.ware.icon, cls: 'brass', rank: 3, key: 'ask' } : { big: 'Not enough swag', cls: 'quiet', key: 'ask' }),
-    coverLost: (e) => { this.cover.say(-e.amount); const s = this.raid.state; if (e.lethal || s.cover <= 0 || s.cover > s.coverMax * .25 || this.t - this.warned < 14) return; this.warned = this.t; this.say({ big: 'Cover is almost gone', small: 'Play the marked ones, let the others go', cls: 'red', rank: 4, key: 'cover', dur: 2.2 }); },
+    coverLost: (e) => { this.cover.say(-e.amount); const s = this.raid.state; if (e.lethal || s.cover <= 0 || s.cover > s.coverMax * .25 || this.t - this.warned < 14) return; this.warned = this.t; this.say({ big: 'Morale is almost gone', small: 'Play the marked ones, let the others go', cls: 'red', rank: 4, key: 'cover', dur: 2.2 }); },
     lastChance: (e) => { this.hush(); this.mercy.start(e.seconds); this.safe = true; this.say({ big: 'Last chance', small: `Nothing can hurt you for ${e.seconds} seconds`, cls: 'red loud', face: 'disp', rank: 8, key: 'cover', dur: 2.8 }); },
     foeFollows: (e) => { if (this.told.follow++ < 3) this.say({ big: `${e.name} followed you`, small: 'Leave nobody standing', icon: 'door', cls: 'red', rank: 2, key: 'follow', dur: 2 }); },
     doorChosen: (e) => { if (!e.chosen) this.say({ big: 'The worst door opens', small: 'Nobody picked one', icon: 'door', cls: 'red', rank: 3, key: 'ask', dur: 1.8 }); },
@@ -119,7 +119,7 @@ export class RaidHud {
     roomClear: (e) => { if (e.clean && this.told.clean++ < 3) this.say({ big: 'Not a scratch', small: 'A clean room calms the Alarm', cls: 'quiet', rank: 1, key: 'clean', dur: 1.4 }); },
     laneLock: (e) => { if (this.told.lock++ < 2) this.say({ big: `${LANES[e.lane]} is chained`, small: 'Play the marked notes on that fret to break it', icon: 'lock', cls: 'red', rank: 3, key: 'lock', dur: 2 }); },
     heal: (e) => { if (e.amount >= 1) this.cover.say(e.amount); },
-    busted: (e) => { this.hush(); this.shout.say('Busted', e.by ? `by ${e.by.replace(': ', ', with ')}` : '', 'red', true); },
+    busted: (e) => { this.hush(); this.shout.say('Split up', e.by ? `by ${e.by.replace(': ', ', with ')}` : '', 'red', true); },
     cleared: (e) => { if (e.cleared) { this.hush(); this.shout.say('Clean away', '', 'brass'); } },
   };
   update(dt, t) {

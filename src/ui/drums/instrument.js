@@ -7,8 +7,8 @@ import { camName } from './words.js';
 export const INSTRUMENTS = [
   { id: 'guitar', name: 'Guitar', art: guitarPoster, stock: '', line: 'Lead. The plastic one with the five buttons, or the keyboard if you must.', needs: () => 'Needs: the guitar' },
   { id: 'bass', name: 'Bass', art: bassPoster, stock: 'kraft', line: 'Same guitar, lower, and nobody thanks you. The song falls over without it.', needs: () => 'Needs: the guitar' },
-  { id: 'drums', name: 'Drums', art: airDrums, stock: '', line: 'No drums required. The camera watches your hands and a foot, and the air hits back.', needs: (ctx) => ctx.S.get('drumCheck') ? `Ready. Watching through ${camName(ctx.S.get('drumCamera'))}` : 'Needs: a camera, some room, two minutes the first time' },
-  { id: 'band', name: 'A band', art: bandPoster, stock: 'red', line: (ctx) => 'band' in ctx.router.screens ? 'Up to four of you on one stage: guitar, bass, thin air and somebody who sings. Shared crowd, shared blame.' : 'Two of you on one stage: one on guitar, one on thin air. Shared crowd, shared Villainy, shared blame.', needs: (ctx) => 'band' in ctx.router.screens ? 'Needs: friends' : 'Needs: a guitar, a camera and a friend' },
+  { id: 'drums', name: 'Drums', art: airDrums, stock: '', line: 'No drums required. The camera watches your hands and a foot, and the air hits back.', needs: (ctx) => ctx.S.get('drumCheck') ? `Ready. Watching through ${camName(ctx.S.get('drumCamera'))}` : 'Needs: a camera, some room, two sticks or spoons if you have them' },
+  { id: 'band', name: 'A band', art: bandPoster, stock: 'red', line: (ctx) => 'band' in ctx.router.screens ? 'Up to four of you on one stage: guitar, bass, thin air and somebody who sings. Shared crowd, shared blame.' : 'Two of you on one stage: one on guitar, one on thin air. Shared crowd, shared Rogue meter, shared blame.', needs: (ctx) => 'band' in ctx.router.screens ? 'Needs: friends' : 'Needs: a guitar, a camera and a friend' },
 ];
 const LAST = { id: null };
 /** First time: camera, soundcheck, then on. After that straight in. */

@@ -21,7 +21,7 @@ const mod = {
 const power = {
   magnet: { blurb: 'The pads come to your sticks.', rules: 'For 8 s any pad counts for the note that is due, the window is 1.5x wide and stray hits are free.' },
   ironStreak: { rules: 'Absorbs the next 4 misses within 25 s: multiplier and meter do not move. Turns away a sabotage for 2 charges.' },
-  overload: { rules: 'Every note on the highway is played at once at 60% pay. The streak is safe but does not grow. Counts for phrases and loot.' },
+  overload: { rules: 'Every note on the highway is played at once at 60% pay. The streak is safe but does not grow. Counts for phrases and powers.' },
   doubleOrNothing: { rules: 'Everything pays double for 10 s. One slip is forgiven, one more for every 25 hits. After that you lose all of it. Needs 6 hits to pay out.' },
   laneSwap: { name: 'Pad Swap', blurb: 'Rearrange their kit.', rules: 'From 1 s ahead, 8 s of notes trade pads. The kick stays. The new order is visible all the way down.', counter: 'Read, do not remember. An 18-note streak puts the kit back.' },
   brokenString: { name: 'Torn Skin', blurb: 'Rip the pad they need most.', rules: 'One pad is dead. From 1 s ahead, 8 s of its notes move to the pads next to it, and everything stays playable.', counter: 'Follow the notes, or hit the torn pad 5 times to stretch a new skin on it.' },

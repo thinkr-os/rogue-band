@@ -5,13 +5,13 @@ import { rng } from '../../core/rng.js';
  */
 export const COLS = 4;
 export const NODE = {
-  gig: { name: 'Gig', text: 'Play a song, take a perk.' }, elite: { name: 'High-Security Gig', text: 'Harder song, better loot.' }, shop: { name: 'The Fence', text: 'Spend your swag.' },
-  rest: { name: 'Hideout', text: 'Recover, or prepare.' }, mystery: { name: '???', text: 'Could be anything.' }, boss: { name: 'The Hero', text: 'No way around this one.' },
+  gig: { name: 'Gig', text: 'Play a song, take a perk.' }, elite: { name: 'Rival Act', text: 'Harder song, better prize.' }, shop: { name: 'The Swap Meet', text: 'Spend your swag.' },
+  rest: { name: 'Day Off', text: 'Recover, or prepare.' }, mystery: { name: '???', text: 'Could be anything.' }, boss: { name: 'The Headliner', text: 'No way around this one.' },
 };
 /** The same stops in this Heist, where work is a clip or a fight. */
 export const STOP = {
-  ...NODE, gig: { name: 'Riff Job', text: 'The best 45 seconds of a song. Beat the riff score, take a perk.' }, medley: { name: 'Smash And Grab', text: 'Clips of three songs, one after the other, one riff score. Better loot.' },
-  elite: { name: 'High Security', text: 'A guard with a guitar. Beat them in a short fight for the good drawer.' }, boss: { name: 'The Boss', text: 'A whole song against whoever runs this place. No way around.' },
+  ...NODE, gig: { name: 'Riff Gig', text: 'The best 45 seconds of a song. Beat the riff score, take a perk.' }, medley: { name: 'Medley', text: 'Clips of three songs, one after the other, one riff score. Better prize.' },
+  elite: { name: 'Rival Act', text: 'Somebody else wants your slot. Outplay them in a short duel for the better prize.' }, boss: { name: 'The Headliner', text: 'A whole song against whoever owns this stage. No way around.' },
 };
 /** Odds per row. The row before the boss is always a hideout or a shop. */
 const PLAN = {

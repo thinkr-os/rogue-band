@@ -8,7 +8,7 @@ import { TWISTS, TWIST, DISTRICTS } from './career/districts.js';
 import { equip } from './attach.js';
 import { dayKey, dayNumber, money, plural, num } from './text.js';
 
-const NAMES = [['The', 'A', 'Another'], ['Crooked', 'Velvet', 'Unlicensed', 'Midnight', 'Suspicious', 'Second-Hand', 'Uninsured', 'Loud', 'Regrettable', 'Borrowed', 'Notorious', 'Damp'], ['Alibi', 'Getaway', 'Matinee', 'Handshake', 'Encore', 'Confession', 'Soundcheck', 'Inheritance', 'Ransom Note', 'Lullaby', 'Reunion', 'Omelette']];
+const NAMES = [['The', 'A', 'Another'], ['Wonky', 'Velvet', 'Unlicensed', 'Midnight', 'Suspicious', 'Second-Hand', 'Uninsured', 'Loud', 'Regrettable', 'Borrowed', 'Sold-Out', 'Damp'], ['Residency', 'Load-In', 'Matinee', 'Handshake', 'Encore', 'Ballad', 'Soundcheck', 'Inheritance', 'B-Side', 'Lullaby', 'Reunion', 'Omelette']];
 const STAKES = { beginner: 70, easy: 95, medium: 130, hard: 175, expert: 230 }, KEEP = 60;
 
 /** The daily: one song, one twist, three goals, the same all day. Plus three side jobs that anything you play can finish. */

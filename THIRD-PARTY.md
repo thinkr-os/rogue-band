@@ -23,7 +23,7 @@ No recording, picture or video from these is in the game. Full lists of names: `
 
 ## Not included, fetched by you
 
-"Full band setup" downloads these to your computer from their own pages. They are not part of this project and not covered by its licence. Do not pass the `packs/` folder on.
+"Better Notes" in the game and "Full band setup" download these to your computer from their own pages when you press the button. They are not part of this project and not covered by its licence. Do not pass them on, in the `packs/` folder or any other way.
 
 | Model | By | Terms |
 |---|---|---|

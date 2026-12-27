@@ -163,7 +163,7 @@ export const bossShare = (x) => Math.max(0, Math.min(.4, -x * 2.5));
 /** The old events in a world with foes: same choices, same prices, new words where they spoke of the rock meter or of a boss's playing. */
 const BOON = {
   'The Kayak Song': 'held notes do 60% more damage', 'Stunt Double': 'two misses are forgiven, claws included', 'Basement Tape': 'you do 21% more damage and attacks cost 15% more Cover',
-  'Stolen Power': 'you start with full Villainy', 'Cat On The Amp': 'attacks cost 30% less Cover and the hit window is 10% wider',
+  'Borrowed Power': 'you start with a full Rogue meter', 'Cat On The Amp': 'attacks cost 30% less Cover and the hit window is 10% wider',
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1), lost = (n, what) => n < 0 ? `lose ${-n} ${what}` : `${n} ${what}`, one = (r) => `${/^[aeiou]/.test(r) ? 'an' : 'a'} ${r}`;
 /** Everything `fx` does, in words. The old hints left out what was bad about a choice, or how likely it was; these are made of the effects themselves. */

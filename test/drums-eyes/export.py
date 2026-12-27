@@ -38,7 +38,7 @@ class Out:
             return s.cm(s.cat(l), m.conv2)
         raise TypeError(type(m))
     def head(s, i, m):
-        if isinstance(m, rtm.FuseHead): a = s.cm(i[-2], m.fine); b = s.cm(i[-1], m.coarse); h, w, c = s.shapes[a]; b = s.op('up', [b], s.ten(h, w, c)); i = s.op('add', [a, b], s.ten(h, w, c))
+        if isinstance(m, rtm.FuseHead): a = s.cm(i[-2], m.fine); b = s.cm(i[-1], m.coarse); h, w, c = s.shapes[a]; b = s.op('up', [b], s.ten(h, w, c)); a = s.op('add', [a, s.cm(i[-3], m.thin)], s.ten(h, w, c)) if m.thin else a; i = s.op('add', [a, b], s.ten(h, w, c))
         else: i = i[-1]
         x = s.conv(i, m.final_layer.weight, m.final_layer.bias, m.final_layer.kernel_size[0]); h, w, K = s.shapes[x]; k = getattr(m, 'mult', 1); x = s.op('turn', [x], s.ten(1, K // k, h * w * k)); K //= k; s.op('norm', [x], x, g=m.mlp[0].g.item()); x = s.conv(x, m.mlp[1].weight)
         g = m.gau; y = s.op('norm', [x], s.ten(1, K, s.shapes[x][2]), g=g.ln.g.item()); y = s.conv(y, g.uv.weight, act=1)
@@ -58,7 +58,7 @@ def check(m, stem):
     torch.cat([a.flatten(), b.flatten()]).numpy().tofile(stem + '.out')
 def ours(pt, path, wide=20000, **meta):
     """a checkpoint of train.py -> a file for the game"""
-    c = torch.load(pt, map_location='cpu'); m = rtm.Eye(c['size'], c['K'], c['hw'], c['mult']); m.load_state_dict(c['net']); n = export(m, path, wide, **{**dict(K=c['K'], beta=10, win=4, cal=dict(a=1, b=0, min=.1), size=1.15), **c.get('meta', {}), **meta}); check(m, path[:-4]); return n
+    c = torch.load(pt, map_location='cpu'); m = rtm.eye(c); n = export(m, path, wide, **{**dict(K=c['K'], beta=10, win=4, cal=dict(a=1, b=0, min=.1), size=1.15), **c.get('meta', {}), **meta}); check(m, path[:-4]); return n
 if __name__ == '__main__':
     # python export.py <checkpoint.pt> <out.eye> <name>
     import sys

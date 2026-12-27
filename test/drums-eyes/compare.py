@@ -19,7 +19,7 @@ class Whole(Rtm):
 class Ours:
     def __init__(s, body, limb=None):
         s.b, s.l = s.get(body), limb and s.get(limb)
-    def get(s, f): q = torch.load(f, map_location='cpu', weights_only=False); m = rtm.Eye(q['size'], q['K'], tuple(q['hw']), q.get('mult', 1)); m.load_state_dict(q['net']); return m.cuda().eval()
+    def get(s, f): q = torch.load(f, map_location='cpu', weights_only=False); return rtm.eye(q).cuda().eval()
     def run(s, m, x, c, h, mirror=None, r=4): a = m(crop(x, c, h, m.hw, mirror)); (px, qx), (py, qy) = rtm.decode(a[0], r), rtm.decode(a[1], r); f = 1 if mirror is None else (1 - 2 * mirror.float())[:, None]; return torch.stack([c[:, None, 0] + (px - .5) * h[:, None] * f, c[:, None, 1] + (py - .5) * h[:, None], qx * qy], -1)
     def __call__(s, x, c, h):
         s.H = float(x.shape[2]); k = s.run(s.b, x, c, h * .95); k = s.run(s.b, x, *s.box(k)) if True else k; out = k[:, :17].clone()

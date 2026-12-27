@@ -9,7 +9,7 @@ import { KICK } from '../../drums/lanes.js';
  * (eyes.on('state', {id}), see drums/eyes/watch.js) into one phase and at most one problem.
  *   shut   the player switched it off by hand
  *   phase  'off' | 'asking' (Chrome's prompt is open) | 'starting' (also: waiting for a camera to come back) | 'on'      problem  null | {id, title, text[], fix[]}
- *   events change · frame(joints frame) · hit(hit) · cams
+ *   events change · frame(joints frame) · hit(hit) · settle(the exact moment of a hit that was foreseen) · cams
  * Pictures stay in the <video> element. The only pixels ever read are a 32 x 18 copy ("is it dark?") and four stamps of 16 x 9 ("is it a card?"), and
  * they are thrown away on the spot.
  */
@@ -35,7 +35,7 @@ export class DrumRig extends Emitter {
   get flip() { return !!this.S.get('drumFlip'); }
   get kick() { const own = this.drums?.kickMode ?? this.strike?.kick; return kickMode(this.S.get('drumKick'), typeof own === 'string' && own !== 'auto' ? { feet: own === 'foot', knees: own === 'knee' } : this.seen); }
   /** Learned pad places, {lane: [x, y]} in shoulder widths. */
-  get places() { const f = this.strike?.fit || this.S.get('drumFit'); return f?.version >= 2 && f.pads || null; }
+  get places() { const f = this.strike?.fit || this.S.get('drumFit'); return f?.version >= 3 && f.pads || null; }
   get fitted() { return !!this.S.get('drumCheck'); }
 
   #offer = '';
@@ -44,7 +44,7 @@ export class DrumRig extends Emitter {
     const d = this.drums; if (!d || this.#bound === d) return; this.#offs.splice(0).forEach(f => f?.()); this.#bound = d; const e = d.eyes, add = (f) => this.#offs.push(f);
     add(e?.on?.('frame', f => this.#frame(f))); add(e?.on?.('state', s => this.#state(s))); add(e?.on?.('devices', () => this.refresh()));
     add(e?.on?.('error', x => { console.warn('drums ui: eyes:', x?.message || x); const at = performance.now(), run = this.#run; setTimeout(() => { if (run === this.#run && this.lastFrame < at && (this.live || this.#warm)) this.#broken(); }, 2500); }));   // one bad picture is no reason to stop, a silent tracker is
-    add(d.on?.('hit', h => this.#hit(h)));
+    add(d.on?.('hit', h => this.#hit(h))); add(d.on?.('settle', h => this.emit('settle', h)));
   }
   #frame(f) {
     const now = performance.now(), gap = now - this.lastFrame; this.lastFrame = now; if (gap > 0 && gap < 1000) this.fps += (1000 / gap - this.fps) * .05; if (!this.fps) this.fps = 30; this.frame = f; if (f.ok) this.person = now; const s = this.eyes?.seen; if (s) this.seen = s;

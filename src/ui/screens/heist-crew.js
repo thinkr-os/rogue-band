@@ -55,7 +55,7 @@ export function castPage(ctx, { H, room, main, start, leave, dress }) {
   function brave(id, n) { const p = people.find(x => x.id === id), i = DIFFICULTIES.indexOf(p.difficulty) + n; if (!DIFFICULTIES[i]) return ctx.sfx('deny'); room.change(id, { difficulty: DIFFICULTIES[i] }); ctx.sfx('toggle'); }
   function say(id) { const on = !ready.get(id); ready.set(id, on); ctx.sfx(on ? 'stamp' : 'toggle'); draw(); if (people.every(p => ready.get(p.id))) { const mine = going = performance.now(); setTimeout(() => { if (going !== mine || !main.isConnected) return; for (const p of people) room.change(p.id, { who: pick.get(p.id) }); off(); start(room.people); }, 700); } else going = 0; }
   const off = room.on('change', () => { const now = room.people; if (now.length < 2) { off(); return leave(); } const same = now.map(p => p.id).join() === people.map(p => p.id).join(); people = now; if (same) return draw(); cast = H.crewCast(people.length); going = 0; layout(); ctx.relegend(); });
-  layout(); fill(main, h('p.hs-lead', null, 'Everybody picks somebody, and nobody picks the same. A trick works for whoever brought it. If it is about Cover, swag or shops, everybody gets a part of it.'), row);
+  layout(); fill(main, h('p.hs-lead', null, 'Everybody picks somebody, and nobody picks the same. A trick works for whoever brought it. If it is about Morale, swag or shops, everybody gets a part of it.'), row);
   return {
     dispose: off, raw: (e) => { if (e.device) last = e.device; }, legend: () => ({ confirm: 'That is me', back: 'Back to the plan', move: 'Characters', alt1: 'Easier', alt2: 'Harder', alt3: helpers() ? 'Choose for somebody' : 'Wardrobe' }),
     nav(d, info = {}) {
@@ -77,7 +77,7 @@ export function playRequest(ctx, rq) { ctx.app.room?.ready(rq); ctx.play(rq); }
 export async function syncCrew(ctx, H, v) {
   const room = ctx.app.room; if (!room || !v || !H.setCrew || !room.size || v.phase === 'over') return false; const ids = new Set((v.crew?.people || []).map(p => p.id)), away = room.last.filter(p => ids.has(p.id)); if (!v.crew && room.alone) return false;
   if (away.length) {
-    if (!room.remembers) return room.size > 1 || !away.length ? apply() : false; const names = away.map(p => p.name).join(' and '), a = await ctx.ask({ title: 'The same crew?', text: `${names} ${away.length > 1 ? 'were' : 'was'} in on this job last time.`, options: [{ label: 'We are all here', value: 'all' }, { label: `Without ${names}`, value: 'less' }], cancel: 'all' });
+    if (!room.remembers) return room.size > 1 || !away.length ? apply() : false; const names = away.map(p => p.name).join(' and '), a = await ctx.ask({ title: 'The same crew?', text: `${names} ${away.length > 1 ? 'were' : 'was'} on tour last time.`, options: [{ label: 'We are all here', value: 'all' }, { label: `Without ${names}`, value: 'less' }], cancel: 'all' });
     if (a === 'less') { room.notToday(); return apply(); } const r = room.recall(); if (r.gone.length) ctx.toast(`${r.gone.map(p => p.name).join(' and ')}: strum once and you are in.`, 'info'); if (r.wants.length) ctx.toast(r.wants.length > 1 ? 'The camera and the microphones are still off. The band page switches them on.' : r.wants[0] === 'mic' ? 'The microphones are still off. The band page switches them on.' : 'The camera is still off. The band page switches it on.', 'warn'); return r.gone.length ? false : apply();
   } return apply();
   function apply() { const was = JSON.stringify(v.crew || null); safe(() => H.setCrew(room.people)); return JSON.stringify(safe(() => H.view())?.crew || null) !== was; }

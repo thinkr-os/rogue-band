@@ -14,7 +14,7 @@ export const DISTRICTS = [
     hero: { id: 'wade', name: 'Wholesome Wade', title: 'The Nice Young Man', text: 'Acoustic guitar. Rolled sleeves. Thanks every single person by name.', taunt: '"Win or lose, you are all winners! Except, statistically, one of us."' },
     prize: 'Wade\'s sleeves. He never got to unroll them.', prizeItem: 'pose:sleeves',
     story: {
-      intro: 'Goodwell. The graffiti says please and the pigeons have a publicist. Seven Heroes run seven districts, and there is not one decent riff between them. You have a guitar, a van and a grudge. Start where the streetlights are broken.',
+      intro: 'Goodwell. The graffiti says please and the pigeons have a publicist. Seven Headliners own the seven best stages in town, and there is not one decent riff between them. You have a guitar, a van and no bookings. Start where the streetlights are broken.',
       half: 'The welders have started turning up. Welders tip in cash and hug like a car crash.',
       encore: 'Nobody is leaving. Somebody has welded the doors shut, as a compliment.',
       boss: 'Wholesome Wade has heard there is some unpleasantness. He has brought muffins.',
@@ -45,7 +45,7 @@ export const DISTRICTS = [
     prize: 'The whistle. The gulls answer to it now.', prizeItem: 'gems:candy',
     story: {
       intro: 'The pier only books sunshine. Chip Sunderland signs the forms himself, with a little sun over the i. There is no i in his name.',
-      half: 'The gulls have started stealing for you. You never asked. You are touched.',
+      half: 'The gulls have started handing out your flyers. You never asked. You are touched.',
       encore: 'The tide went out to give you more room.',
       boss: 'Chip has never lost on sand. You had them bring in concrete.',
       win: 'You blow his whistle. Four hundred people get out of the water and pick up lighters. Chip sits down in the surf and, for the first time in his life, frowns.',
@@ -59,7 +59,7 @@ export const DISTRICTS = [
     hero: { id: 'dex', name: 'Dependable Dex', title: 'He Said He Would Be Here And Here He Is', text: 'Never late. Never flat. Plays every song exactly as rehearsed, which is a kind of violence.', taunt: '"I have allowed eleven minutes for this."' },
     prize: 'Dex\'s laminated schedule. You have already set fire to Tuesday.', prizeItem: 'board:foundry',
     story: {
-      intro: 'Halfway through the city, and the Heroes have formed a committee. They sent Dependable Dex, because he was free, because he is always free, because he planned it.',
+      intro: 'Halfway through the city, and the Headliners have formed a committee. They sent Dependable Dex, because he was free, because he is always free, because he planned it.',
       half: 'Lightning hit the crane twice. Same bar both times. You are keeping that in.',
       encore: 'The night shift has not clocked off since Thursday. They would like one more.',
       boss: 'Dex starts on the dot. You start four minutes late, just to watch his eye twitch.',
@@ -89,7 +89,7 @@ export const DISTRICTS = [
     hero: { id: 'constance', she: true, name: 'Constance Virtue', title: 'The Last Clean Note', text: 'A prodigy. Practises nine hours a day and apologises to the metronome. Never played a wrong note. Never enjoyed a right one.', taunt: '"I have studied you. You drag on the choruses."' },
     prize: 'Her metronome. It ticks a little faster when you smile.', prizeItem: 'guitar:ribs',
     story: {
-      intro: 'The Heroes have stopped laughing. They sent for Constance Virtue, who has not laughed since she was six. She has notes on you. They are correct.',
+      intro: 'The Headliners have stopped laughing. They sent for Constance Virtue, who has not laughed since she was six. She has notes on you. They are correct.',
       half: 'The silent monks have started a mosh pit. It is very polite, and nobody has said a word.',
       encore: 'Eight thousand candles, and not one of them is facing the altar.',
       boss: 'Constance does not taunt you again. She simply tunes, perfectly, while looking at you.',
@@ -100,11 +100,11 @@ export const DISTRICTS = [
   {
     id: 'halo', name: 'Halo Heights', venueName: 'The Pedestal', venue: 'coast', dressing: { id: 'coast_coronation', time: 5.6, weather: 'clear', damage: .1, banners: 1, banner: 'HALO HEIGHTS' }, vibe: 'First light',
     blurb: 'The highest stage in Goodwell. White marble, and a gift shop. For now.', q: slots(.7, 1), encoreQ: .97, bossQ: 1, gate: 13, edge: 0, pay: 660,
-    gigNames: ['Trespassers Will Be Amplified', 'Statue Of Limitations', 'Gift Shop Of Horrors', 'The Marble Runs Red', 'No Heroes After Midnight'],
-    hero: { id: 'max', name: 'Max Halcyon', title: 'The Hero (He Trademarked It)', text: 'The jaw. The cape. The key to the city, worn as a necklace. Nobody has ever beaten him, because nobody has ever been rude enough to try.', taunt: '"Every story needs a villain, friend. That is how they know it is about me."' },
+    gigNames: ['Trespassers Will Be Amplified', 'Statue Of Limitations', 'Gift Shop Of Horrors', 'The Marble Runs Red', 'No Refunds After Midnight'],
+    hero: { id: 'max', name: 'Max Halcyon', title: 'The Headliner (He Trademarked It)', text: 'The jaw. The cape. The key to the city, worn as a necklace. Nobody has ever beaten him, because nobody has ever been rude enough to try.', taunt: '"Every headliner needs a support act, friend. That is how they know it is about me."' },
     prize: 'The city. All of it. Also the necklace.', prizeItem: 'guitar:moth',
     story: {
-      intro: 'One district left. Max Halcyon lives at the top of it, in a house shaped like his own signature. From up here you can see everything you have taken. It is a lovely view. It needs a stage.',
+      intro: 'One district left. Max Halcyon lives at the top of it, in a house shaped like his own signature. From up here you can see every stage you have played. It is a lovely view. It needs a stage.',
       half: 'They are watching in all six districts. The welders, the monks, the gulls. Somebody has given the bats a flag.',
       encore: 'The sun is coming up and nobody has told it that it may.',
       boss: 'Max Halcyon steps out on to the marble. The crowd goes quiet out of habit. Then somebody at the back boos, and it is Wade.',
@@ -115,12 +115,12 @@ export const DISTRICTS = [
 ];
 export const DISTRICT = Object.fromEntries(DISTRICTS.map((d, i) => [d.id, Object.assign(d, { index: i })]));
 
-export const EPILOGUE = 'The city is yours and there is nobody left to upset. Then a letter arrives, on nice paper, from the next city along. "We hear you are bad news," it says. "Please do not come here." You pack the van. (Replay any gig for a better show, raise the difficulty, or take up Heists.)';
+export const EPILOGUE = 'The city is yours and there is nobody left to upset. Then a letter arrives, on nice paper, from the next city along. "We hear you are very loud," it says. "How is Friday?" You pack the van. (Replay any gig for a better show, raise the difficulty, or go on a Rogue Tour.)';
 
 /** House rules: when a small library makes a song come round again, the poster at least changes the terms. Never harder to pass, only different. */
 export const TWISTS = [
   { id: 'open_bar', name: 'Open Bar', text: 'Powers turn up three times as often', mods: { lootOdds: 3 } },
-  { id: 'cult_night', name: 'Cult Night', text: 'Phrases give double Villainy', mods: { starGain: 2 } },
+  { id: 'cult_night', name: 'Cult Night', text: 'Phrases fill the Rogue meter twice as fast', mods: { starGain: 2 } },
   { id: 'encore_crowd', name: 'Rowdy Crowd', text: 'Every 50 notes in a row pays a bonus', triggers: [{ on: 'streak', every: 50, do: 'score', amount: 600 }] },
   { id: 'watchmaker', name: 'Watchmakers\' Convention', text: 'Perfect hits pay 50% more', mods: { perfectScore: 1.5 } },
   { id: 'loaded', name: 'Come Heavy', text: 'Walk on with two random powers', mods: { startPowers: ['random', 'random'] } },

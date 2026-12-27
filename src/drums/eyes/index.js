@@ -18,6 +18,7 @@ const NOPIC = ['busy', 'failed', 'asleep', 'lost', 'placeholder', 'frozen', 'cov
  *   eyes.close()                              stops the camera at once and frees both workers
  *   eyes.warm()                               loads the networks early (a drum menu is open) so that open() feels instant
  *   eyes.on('frame', f)                       docs/DRUMS.md joints frame {t, dt, w, h, kp, ok} + move [dx, dy, zoom]: how the camera itself moved since the last frame, in kp units; exactly 0 while it stands still.
+ *                                             + tip [x, y, confidence of the stick's end in the left hand, the same for the right], in kp units; confidence 0 = no stick seen
  *                                             new Steady().push(f) (exported here) gives the joints as a camera that never moved would see them: use those for speeds
  *   eyes.on('state', s) / eyes.state          {id, hint, ok, tips:[{id, text}], label, width, height, fps, other}. other: {deviceId, label} of a camera to offer when this one gives no picture, else null. id: see STATES in watch.js; 'on' = a player is tracked
  *   eyes.on('error', {message})               something broke that a hint cannot fix
@@ -57,7 +58,7 @@ class Eyes extends Emitter {
   hear(d) {
     if (d.type === 'error') { this.broke(d.message); return; } if (d.type !== 'frame' || !this.cam.track) return; const now = performance.now(); this.lastAt = now; this.count++; if (d.dt > 0 && d.dt < 1500) { this.total += Math.max(1, Math.round(d.dt / Math.max(8, this.watch.gap || 33))); this.rate = this.rate ? this.rate + (1000 / d.dt - this.rate) * .05 : 1000 / d.dt; } this.ms = this.ms ? this.ms + (d.ms - this.ms) * .05 : d.ms; this.age = this.age ? this.age + (d.age - this.age) * .05 : d.age;
     Object.assign(this.watch, d.watch); this.others = d.others; if (d.ok) { this.goodAt = now; this.ever = true; } const s = this.seen; for (const k in s.level) { s.level[k] = d.seen[k]; s[k] = s.level[k] > (s[k] ? .3 : .45); } this.kp = d.kp; this.aspect = d.w / d.h; this.state.width = d.w; this.state.height = d.h;
-    this.emit('frame', { t: d.t, dt: d.dt, w: d.w, h: d.h, kp: d.kp, ok: d.ok, move: d.move }); if (this.count === 1 || !d.ok !== !this.wasOk) { this.wasOk = d.ok; this.tick(); }
+    this.emit('frame', { t: d.t, dt: d.dt, w: d.w, h: d.h, kp: d.kp, ok: d.ok, move: d.move, tip: d.tip }); if (this.count === 1 || !d.ok !== !this.wasOk) { this.wasOk = d.ok; this.tick(); }
   }
   /** Four times a second: is everything all right, and if not, what should the player do? */
   tick() {

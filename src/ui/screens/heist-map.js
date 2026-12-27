@@ -17,7 +17,7 @@ export function atlas(ctx, v, focus) {
 const crewKey = (nodes, left) => { const id = (n) => kindIcon(n) || TYPE[n.type], seen = new Map(); for (const n of nodes) if (n.type !== 'boss' && !seen.has(id(n))) seen.set(id(n), n.name); return [...seen].map(([k, name]) => { const c = left.filter(n => n.type !== 'boss' && id(n) === k).length; return h('div', { class: c ? '' : 'off' }, ic(k), h('b.nowrap', null, name), h('span', null, `×${c}`)); }); };
 /** The same map on a page of its own, for the pause page in the middle of a song. */
 export function heistmap(ctx) {
-  const focus = ctx.focus(), v = safe(() => ctx.app.heist.view()), main = h('div.hs-main'), el = h('div', null, h('header.head', null, h('h1.misreg', null, 'The Map'), h('div.sub', null, v ? `Act ${v.act}: ${v.actName}. ${Math.round(v.cover)} of ${v.coverMax} Cover left.` : '')), h('div.cols.hs', null, main));
-  if (v?.map) { const a = atlas(ctx, v, focus); fill(main, a.el); focus.set(a.items, a.at); } else fill(main, h('p.hs-lead', null, 'No Heist is running.'));
+  const focus = ctx.focus(), v = safe(() => ctx.app.heist.view()), main = h('div.hs-main'), el = h('div', null, h('header.head', null, h('h1.misreg', null, 'The Map'), h('div.sub', null, v ? `Act ${v.act}: ${v.actName}. ${Math.round(v.cover)} of ${v.coverMax} Morale left.` : '')), h('div.cols.hs', null, main));
+  if (v?.map) { const a = atlas(ctx, v, focus); fill(main, a.el); focus.set(a.items, a.at); } else fill(main, h('p.hs-lead', null, 'You are not on tour.'));
   return { el, focus, backdrop: 'dark', legend: () => ({ back: 'Back', move: 'Stops', confirm: '' }) };
 }

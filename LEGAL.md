@@ -10,7 +10,7 @@ The five demo tunes ("Devil Takes the Wheel" and four more) are original. They a
 
 ## Your songs are your responsibility
 
-- The game plays files that are already on your computer. It reads them there and sends them nowhere: it has no server, no accounts and no song sharing.
+- The game plays files that are already on your computer. It reads them there and sends them nowhere: it has no server, no accounts and no song sharing. It goes online only when you press a button under Better Notes, to fetch the models described below from huggingface.co. That site then sees your internet address, as every website does. Nothing about your songs is sent.
 - Only use music you have the right to use, in the way you use it. Owning a copy usually does not give you the right to perform it in public, to stream or record it, or to pass on the parts and stems the game makes from it. The law differs between countries. If you are not sure, ask somebody who knows yours.
 - The game does not remove copy protection and does not help you get music.
 - Whoever uses the game this way or any other is responsible for it, not the people who made the game.
@@ -30,7 +30,7 @@ Rogue Band is free software, provided "as is", without warranty of any kind. To 
 Rogue Band is Copyright (C) 2026 thinkr-os and contributors. It is free software: you can redistribute it and change it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. The whole text is in [LICENSE](LICENSE).
 
 - Parts made by other people keep their own terms. They are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
-- The models that "Full band setup" fetches are not part of Rogue Band. They are not in this repository or in the download, and this licence does not cover them. They come to your computer straight from their authors, on the authors' terms. For two of them those terms are not clear, so use them only privately and do not pass them on.
+- The models that "Better Notes" in the game and "Full band setup" fetch are not part of Rogue Band. They are not in this repository or in the download, and this licence does not cover them. They come to your computer straight from their authors, on the authors' terms. For two of them those terms are not clear, so use them only privately and do not pass them on.
 - You may say that your version is based on Rogue Band. You may not use the names of the people who made it to advertise your version, and please give a changed version a name of its own, so that nobody takes it for this one.
 
 ## Not connected with anybody

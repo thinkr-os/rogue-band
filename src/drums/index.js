@@ -10,7 +10,8 @@ import { createStrike, fitSoundcheck } from './strike/index.js';
  *   await drums.eyes.open()       only from a click of the player (src/ui/drums/rig.js does it)
  *   drums.start({ player })       from now on strikes are InputEvents of that player: input emits 'input' {type:'hit', source:'camera', …}, and 'star' / 'power' for the two signs
  *   drums.stop()                  no more strikes, and the camera is let go
- *   drums.on('hit', h) · on('frame', joints) · on('state', eyes state) · on('sign', {type:'star'|'power', time})
+ *                                 'settle' = the exact moment of a hit that was reported while the hand was still falling (only while strike.expect is set)
+ *   drums.on('hit', h) · on('frame', joints) · on('state', eyes state) · on('sign', {type:'star'|'power', time}) · on('settle', {id, time, velocity})
  *   drums.kickMode                'foot' | 'knee' | 'key': what the kick listens to at the moment
  *   drums.fitSoundcheck(frames, plan) → Promise<fit|null>;      drums.strike.fit = fit puts it to use
  *
@@ -33,7 +34,7 @@ class Drums extends Emitter {
   stop() { this.running = false; this.strike.reset(); this.eyes.close(); }
   #frame(f) {
     if (this.running) {
-      const a = performance.now(), got = this.strike.push(f); for (const h of got) { h.player = this.player; if (h.type === 'hit') { this.stats.hits++; this.emit('hit', h); } else this.emit('sign', h); this.input?.emit('input', h); }
+      const a = performance.now(), got = this.strike.push(f); for (const h of got) { h.player = this.player; if (h.type === 'hit') { this.stats.hits++; this.emit('hit', h); } else this.emit(h.type === 'settle' ? 'settle' : 'sign', h); this.input?.emit('input', h); }
       const ms = performance.now() - a, s = this.stats; s.frames++; s.ms += (ms - s.ms) * .02; if (ms > s.worst) s.worst = ms;
     }
     this.emit('frame', f);

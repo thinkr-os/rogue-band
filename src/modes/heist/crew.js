@@ -15,10 +15,10 @@ export const KIND = {
   all: { name: 'Everybody', text: 'The best 45 seconds of a song, all of you at once. Beat the riff score, take a perk.' },
   spot: { name: 'Spotlight', text: 'One of you, alone on stage. The others may cheer.' },
   pair: { name: 'Pair Up', text: 'Two of you. What you get right together counts double.' },
-  pass: { name: 'Pass It On', text: 'Three clips in one go, and somebody else leads each one. Better loot.' },
-  champ: { name: 'High Security', text: 'One guard, one champion. The others may cheer.' },
-  guards: { name: 'High Security', text: 'Everybody against two guards. Short, loud, good drawer.' },
-  boss: { name: 'The Boss', text: 'The whole song, all of you, against whoever runs this place and everybody on the payroll.' },
+  pass: { name: 'Pass It On', text: 'Three clips in one go, and somebody else leads each one. Better prize.' },
+  champ: { name: 'Rival Act', text: 'One rival, one champion. The others may cheer.' },
+  guards: { name: 'Battle Of The Bands', text: 'Everybody against two rivals. Short, loud, good prize.' },
+  boss: { name: 'The Headliner', text: 'The whole song, all of you, against whoever owns this stage and everybody on the payroll.' },
 };
 export const CREW = {
   most: 4,

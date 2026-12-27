@@ -7,7 +7,7 @@ import { num, time, plural, signedMs, mult } from '../core/fmt.js';
 import { safe, ic, icf, stars as starRow, DIFF_NAME, meter, seatNames } from './common.js';
 import { trained, hasShed, train } from '../woodshed/index.js';
 import { sectionBars, roomBars, timingPlot, receipt, sticker, vsTable } from './results-parts.js';
-const FALLBACK = ['Nobody Was Hurt. Shame.', 'Local Villain Plays Song'], fmtP = (v) => v.toFixed(1) + '%';
+const FALLBACK = ['Nobody Was Hurt. Shame.', 'Local Rogue Plays Song'], fmtP = (v) => v.toFixed(1) + '%';
 /**
  * The morning paper. Everything lands in order (headline, score, stars, evidence, money, prizes) in about three seconds; any fret skips to the end.
  * params: the app's results event {request, meta, chart, results, failed, winner, rewards}.
@@ -18,7 +18,7 @@ export function results(ctx, params = {}) {
   const o = d.rewards || {}, m = d.meta || {}, failed = !!d.failed, w = d.winner, two = d.results.length > 1, hero = rq.rival, coop = w?.mode === 'coop', narrow = ctx.narrow, tutorial = rq.mode === 'tutorial';
   const names = two ? seatNames(app, rq) : [], raid = r.raid || (rq.raid ? safe(() => app.raid?.finish?.()) : null) || null, K = raid?.busted ? raid.killer : null;
   const won = w ? (coop ? !w.failed : w.winner === 0) : !failed, bad = failed || (hero && !won), score = coop ? w.score : r.score, starN = coop ? w.stars : r.stars;
-  const headline = o.headline || (two && !hero && !coop ? (w?.winner === -1 || w?.winner === null || w?.winner === undefined ? 'Dead Heat' : `${names[w.winner]} Wins`) : coop ? (failed ? 'Both of You, Out' : 'Accomplices') : tutorial ? 'That Is How It Is Done' : failed ? 'Show Cancelled' : FALLBACK[Math.floor(Math.random() * 2)]);
+  const headline = o.headline || (two && !hero && !coop ? (w?.winner === -1 || w?.winner === null || w?.winner === undefined ? 'Dead Heat' : `${names[w.winner]} Wins`) : coop ? (failed ? 'Both of You, Out' : 'Partners in Noise') : tutorial ? 'That Is How It Is Done' : failed ? 'Show Cancelled' : FALLBACK[Math.floor(Math.random() * 2)]);
   const steps = []; let clock = 0, next = 0, skipped = false; const at = (dt, f) => { clock += dt; steps.push([clock, f]); };
 
   // ---- front page
@@ -36,7 +36,7 @@ export function results(ctx, params = {}) {
   const charts = [table, raid ? roomBars(raid) : sectionBars(r, d.chart?.duration), timingPlot(r.timing)].filter(Boolean), mid = h('div.rs-mid.paper.ink', { class: two ? 'two' : '' }, charts); charts.forEach((c, i) => { if (c !== table) at(i ? .22 : .3, () => c.classList.add('go')); });
 
   // ---- money, reputation, what it meant
-  const till = o.cash?.lines?.length ? receipt(o.cash) : null, meaning = o.mode ? h('div.rs-mode', { class: o.mode.good ? '' : 'bad' }, h('div.sten', null, o.mode.title), (o.mode.lines || []).slice(0, 4).map(l => h('div', null, l)), o.mode.kind === 'heist' && o.mode.coverMax ? h('div.rs-cover', null, h('span', null, `Cover ${o.mode.cover} of ${o.mode.coverMax}`), meter(o.mode.cover / o.mode.coverMax, o.mode.cover / o.mode.coverMax < .35 ? 'var(--blood)' : 'var(--bone)')) : null) : null;
+  const till = o.cash?.lines?.length ? receipt(o.cash) : null, meaning = o.mode ? h('div.rs-mode', { class: o.mode.good ? '' : 'bad' }, h('div.sten', null, o.mode.title), (o.mode.lines || []).slice(0, 4).map(l => h('div', null, l)), o.mode.kind === 'heist' && o.mode.coverMax ? h('div.rs-cover', null, h('span', null, `Morale ${o.mode.cover} of ${o.mode.coverMax}`), meter(o.mode.cover / o.mode.coverMax, o.mode.cover / o.mode.coverMax < .35 ? 'var(--blood)' : 'var(--bone)')) : null) : null;
   if (till) { for (const f of till.lines) at(.13, () => { f(); if (!skipped) ctx.sfx('tick'); }); at(.12, () => { till.done(); if (!skipped) ctx.sfx('cash'); }); }
   const x = o.xp, a = x?.after, xm = h('i'), xt = h('span'), rep = a ? h('div.rs-rep', null, h('div.row', null, h('b', null, `Level ${a.level}`), h('span.grow.nowrap', null, a.rank), h('span.brass', null, `+${num(x.total)}`)), h('div.meter', null, xm), xt) : null;
   if (rep) { css(xm, '--v', x.before.level === a.level ? (x.before.progress || 0).toFixed(3) : '0'); text(xt, a.nextUnlock || ''); at(.15, () => css(xm, '--v', (a.progress || 0).toFixed(3))); }

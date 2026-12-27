@@ -41,6 +41,10 @@ class Player:
         s.fake = float(R.uniform(0, .12)); s.bob = float(R.uniform(0, .035)) if R.random() < .45 else 0.; s.short = float(R.uniform(0, .12))
         s._seat(R); s._kit(R); s._feet(R)
         s.nod = s.groove * float(R.uniform(0, .30)); s.sway = float(np.exp(R.normal(np.log(.010), .5))); s.body = s.groove * float(R.uniform(0, .03)); s.recoil = float(R.uniform(0, 1.)); s.tremor = float(np.exp(R.normal(np.log(.0012), .5)))
+        # Who holds a stick, or thinks of one, means its tip: a flick of the wrist moves the tip by 20 cm and the knuckles by 3. Their kit is set up for the tips once the camera stands (tip.kit). Measured on the first real player: hands
+        # that stop 10 to 15 cm short of the outer pads, strokes the older model mostly did not see.
+        s.mind = 'tip' if R.random() < dict(none=.6, pens=.75, sticks=.92)[s.held] else 'fist'; u = R.random()
+        if s.mind == 'tip' or u < .2: s.A0 = float(np.exp(R.uniform(np.log(.018), np.log(.13)))); s.wrist = float(R.uniform(.5, .92)); s.dyn = min(s.dyn, .7); s.short *= .5
         s.look = str(R.choice(['camera', 'down', 'screen'], p=[.5, .2, .3])); s.lookyaw = float(R.normal(0, .12) + (0 if s.look != 'screen' else R.uniform(-.7, .7)))
         for k, v in force.items(): setattr(s, k, v)
         if 'pose' in force: s._seat(R)
@@ -72,4 +76,5 @@ class Player:
 
     def pad(s, h, lane):
         """Knuckle target of hand h (0 L, 1 R) on a pad, relative to the point between the shoulders."""
+        if getattr(s, 'each', None) is not None: return s.each[h, lane].copy()
         p = s.kit[lane].copy(); own = s.sw * .5 * (1 if h == 0 else -1); d = own - p[0]; p[0] += np.sign(d) * min(abs(d), s.inset * (1.25 if (h, lane) == (1, 1) else 1.)); return p

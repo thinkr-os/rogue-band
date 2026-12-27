@@ -1,0 +1,16 @@
+// node --test test/atmosphere-bay.test.mjs   The two Newfoundland venues with their bay, as the game builds them: every vertex a number, dry ground under the crowd, no tree or grass where people stand, water beyond the shore, the mirror gone with the venue.
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three/webgpu';
+import { createVenue, engine, Sky } from './venues-lib.mjs'; import { venueList } from '../src/ui/data/venues.js';
+class Outdoors extends Sky { mode = 'outdoor'; asked = {}; addOcean(o) { this.asked.ocean = o; return { mesh: this.sea }; } addGrass(o) { this.asked.grass = o; } addParticles() { } addPlants() { } addFlags() { } addEmbers() { return { level: { value: 1 } }; } }
+for (const [id, name] of [['cabin', 'The Cabin'], ['lookout', 'George\'s Lookout']]) for (const tier of ['low', 'medium', 'high', 'ultra']) test(`${id}, ${tier}: nothing broken in the set`, () => {
+  const sky = new Outdoors(), e = engine(), sea = sky.sea = new THREE.Mesh(); let mirrors = 0, mirror = null; e.mirrors = { add: (o) => { mirrors++; return mirror = { ...o, hide: [], remove() { mirrors--; } }; } }; const v = createVenue(id, { engine: e, atmosphere: sky, tier, seed: 5 }), bad = new Set(), M = new THREE.Matrix4(), P = new THREE.Vector3(); let tris = 0, trees = 0; assert.equal(v.name, name);
+  if (mirror) { const out = mirror.hide; assert.ok(out.includes(sea), 'the water is drawn into its own mirror'); assert.ok(!out.some(o => /^bay:/.test(o.name)), 'the bay is missing from its mirror'); assert.ok(out.length > 20, 'before the first update'); }
+  const g = sky.asked.grass, area = v.crowdAreas[0]; v.group.updateMatrixWorld(true); v.group.traverse(o => {
+    if (!o.isMesh) return; tris += (o.geometry.index?.count || 0) / 3 * (o.isInstancedMesh ? o.count : 1); for (const [k, a] of Object.entries({ ...o.geometry.attributes, inst: o.instanceMatrix, paint: o.instanceColor })) if (a && a.array.some(x => !Number.isFinite(x))) bad.add(`${o.name} ${k}`);
+    if (/^bay:(spruce|leaf)/.test(o.name)) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); P.setFromMatrixPosition(M); trees++; assert.ok(!(Math.abs(P.x) < 12 && P.z > -12 && P.z < 24), `a tree on the dance floor at ${P.x},${P.z}`); assert.ok(P.y > sky.asked.ocean.level - .3, `a tree in the bay at ${P.x},${P.z}`); }
+  });
+  assert.deepEqual([...bad], []); assert.ok(tris < 1.3e6, `${tris} triangles`); assert.ok(trees > 200, `${trees} trees`); assert.equal(mirrors, tier === 'low' ? 0 : 1); assert.equal(sky.asked.ocean.still, true);
+  for (let x = area.min.x; x <= area.max.x; x += 2) for (let z = area.min.z; z <= area.max.z; z += 2) assert.ok(Math.abs(g.height(x, z)) < .12, `level ground under the crowd, not ${g.height(x, z)} at ${x},${z}`);
+  assert.equal(g.mask(0, -4), 0, 'no grass through the stage'); assert.ok(g.height(0, -40) < sky.asked.ocean.level, 'water behind the band'); v.dispose(); assert.equal(mirrors, 0, 'the mirror goes with the venue');
+});
+test('both are in the pickers, each on its own', () => { const of = Object.fromEntries(venueList({ app: {} }).map(v => [v.id, v.name])); assert.equal(of.cabin, 'The Cabin'); assert.equal(of.lookout, 'George\'s Lookout'); });

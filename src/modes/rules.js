@@ -25,11 +25,11 @@ export const RULES = {
   streakKeep:     { op: 'max', def: 0, text: 'of the streak kept after a miss', pct: true },
   forgive:        { op: 'add', def: 0, text: 'misses forgiven per song' },
   // Villainy
-  starStart:      { op: 'add', def: 0, text: 'Villainy at the start of the song', pct: true },
-  starGain:       { op: 'mul', def: 1, text: 'Villainy from every source' },
-  whammyGain:     { op: 'mul', def: 1, text: 'Villainy from whammying held notes' },
-  starDrain:      { op: 'mul', def: 1, text: 'speed at which Villainy burns' },
-  starMult:       { op: 'add', def: 0, text: 'multiplier while Villainy is active' },
+  starStart:      { op: 'add', def: 0, text: 'Rogue meter at the start of the song', pct: true },
+  starGain:       { op: 'mul', def: 1, text: 'Rogue from every source' },
+  whammyGain:     { op: 'mul', def: 1, text: 'Rogue from whammying held notes' },
+  starDrain:      { op: 'mul', def: 1, text: 'speed at which the Rogue meter burns' },
+  starMult:       { op: 'add', def: 0, text: 'multiplier while you are Rogue' },
   // rock meter
   rockStart:      { op: 'add', def: 0, text: 'rock meter at the start', pct: true },
   rockGain:       { op: 'mul', def: 1, text: 'rock meter gained per hit' },
@@ -45,6 +45,7 @@ export const RULES = {
   powerSave:      { op: 'max', def: 0, text: 'chance that a fired power is not used up', pct: true },
   startPowers:    { op: 'list', def: [], text: 'powers in hand at the start' },
   sabotageResist: { op: 'max', def: 0, text: 'shorter sabotages', pct: true },
+  sabotageProof:  { op: 'max', def: 0, text: 'immunity to attacks', pct: true },
   // block notes
   guardWindow:    { op: 'mul', def: 1, text: 'Perfect window on shield chords' },
   guardEase:      { op: 'add', def: 0, text: 'fingers fewer on shield chords' },
@@ -83,7 +84,7 @@ export function toTuning(r) {
   return {
     window: r.windowMult, scoreMult: r.scoreMult, multCap: r.multCapAdd, streakStep: Math.max(3, Math.round(SCORE.step * r.streakStep - 1e-6)) - SCORE.step,
     starGain: r.starGain, starDrain: r.starDrain, starStart: Math.min(1, r.starStart), whammyGain: r.whammyGain, rockGain: r.rockGain, rockLoss: r.rockDrain, rockStart: r.rockStart ? Math.min(.95, Math.max(.2, ROCK.start + r.rockStart)) : null,
-    lootRate: r.lootOdds, powerDuration: r.powerTime, slots: SLOTS + r.slotsAdd, feverLength: r.feverTime, sustain: r.sustainScore, roll: r.rollScore, shields: r.forgive, sabotageResist: r.sabotageResist, guardWindow: r.guardWindow * Math.max(1, r.perfectWindow), guardEase: r.guardEase,
+    lootRate: r.lootOdds, powerDuration: r.powerTime, slots: SLOTS + r.slotsAdd, feverLength: r.feverTime, sustain: r.sustainScore, roll: r.rollScore, shields: r.forgive, sabotageResist: r.sabotageResist, guardWindow: r.guardWindow * Math.max(1, r.perfectWindow), guardEase: r.guardEase, ...(r.sabotageProof ? { proof: true } : {}),
   };
 }
 

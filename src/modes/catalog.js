@@ -8,8 +8,8 @@ import { CLOTHES } from './closet.js';
  * Guitars, boards, notes and flames take their names from src/render; only prices and unlock rules live here.
  */
 export const SHOP_KINDS = [
-  { kind: 'villain', name: 'Villains', text: 'Who they will describe to the police.' },
-  { kind: 'guitar', name: 'Guitars', text: 'All legally acquired. Mostly.' },
+  { kind: 'villain', name: 'Rogues', text: 'Who they will blame in the review.' },
+  { kind: 'guitar', name: 'Guitars', text: 'All paid for. Eventually.' },
   { kind: 'board', name: 'Necks', text: 'What the notes run on. The new ones are not for sale: you earn them.' },
   { kind: 'gems', name: 'Notes', text: 'What you hit.' },
   { kind: 'flames', name: 'Flames', text: 'What happens when you hit it.' },
@@ -31,11 +31,11 @@ const AXES = {
 export const FEATS = {
   kitchenparty: { n: 10, text: 'Finish 10 songs', have: v => v.stats.clears }, nstartan: { n: 25, text: 'Finish 25 songs', have: v => v.stats.clears }, woodland: { n: 60, text: 'Finish 60 songs', have: v => v.stats.clears },
   jellybean: { n: 5000, text: 'Hit 5,000 notes', have: v => v.stats.hits }, hotrod: { n: 10000, text: 'Hit 10,000 notes Perfect', have: v => v.stats.perfects }, moose: { n: 250, text: 'Keep a streak of 250', have: v => v.stats.bestStreak },
-  screech: { n: 40, text: 'Finish 40 Shred Rolls', have: v => v.stats.rolls }, fogsignal: { n: 75, text: 'Deploy Villainy 75 times', have: v => v.stats.villainy }, lobster: { n: 60, text: 'Pull in 60 loads of loot', have: v => v.stats.loot },
+  screech: { n: 40, text: 'Finish 40 Shred Rolls', have: v => v.stats.rolls }, fogsignal: { n: 75, text: 'Go Rogue 75 times', have: v => v.stats.villainy }, lobster: { n: 60, text: 'Catch 60 powers from the notes', have: v => v.stats.loot },
   donair: { n: 5, text: 'Play 5 songs between midnight and four in the morning', have: v => [0, 1, 2, 3].reduce((s, h) => s + (v.stats.byHour[h] || 0), 0) }, bluenose: { n: 10, text: 'Full combo 10 songs', have: v => v.stats.fcs },
   chipsupper: { n: 5, text: 'Play on 5 different days', have: v => v.stats.days }, phonebox: { n: 10, text: 'Get five stars 10 times', have: v => v.stats.fiveStars }, safetypin: { n: 40, text: 'Be there for 40 drops', have: v => v.stats.drops },
   localpub: { n: 5, text: 'Win 5 battles', have: v => v.stats.battlesWon }, twotone: { n: 15, text: 'Win 15 battles', have: v => v.stats.battlesWon }, mindthegap: { n: 60, text: 'Fire 60 powers', have: v => v.stats.powers },
-  blackwatch: { n: 20, text: 'Finish 20 songs on Hard or Expert', have: v => (v.stats.byDifficulty.hard || 0) + (v.stats.byDifficulty.expert || 0) }, crownjewels: { n: 3, text: 'Pull off 3 Heists', have: v => v.heist.wins },
+  blackwatch: { n: 20, text: 'Finish 20 songs on Hard or Expert', have: v => (v.stats.byDifficulty.hard || 0) + (v.stats.byDifficulty.expert || 0) }, crownjewels: { n: 3, text: 'Finish 3 Rogue Tours', have: v => v.heist.wins },
   gold: { n: 50, text: 'Get five stars 50 times', have: v => v.stats.fiveStars }, diamond: { n: 25, text: 'Full combo 25 songs', after: 'gold', have: v => v.stats.fcs }, blackopal: { n: 700, text: 'Keep a streak of 700', after: 'diamond', have: v => v.stats.bestStreak },
 };
 /** "kind:key" → the guitar it was made to match. */

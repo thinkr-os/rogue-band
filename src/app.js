@@ -5,6 +5,7 @@ import { hash } from './core/rng.js';
 import { DIFFICULTIES } from './core/types.js';
 import { routeSfx } from './app-sfx.js';
 import { splice } from './audio/splice.js';
+import { Taste } from './app-taste.js';
 
 /** Necks built up front; the fourth player of a band sings or drums. */
 const NECKS = 3;
@@ -37,13 +38,14 @@ export class App extends Emitter {
   #m; #last = 0; #loadToken = 0; #warp = null; #late = null; #bg = { on: false, busy: false, queue: [], failed: new Set() }; #preview = null; #venue = null; #band = null; #crowd = null; #highway = null; #frameEvents = []; #ended = false; #wake = null; #place = '';
 
   /** @param {object} modules factories and instances, see main.js. Anything visual may be missing (headless tests, engine failure). */
-  constructor(modules) { super(); this.#m = modules; Object.assign(this, { library: modules.library, input: modules.input, audio: modules.audio, profile: modules.profile, career: modules.career, heist: modules.heist, practice: modules.practice, trainer: modules.trainer || null, ear: modules.ear || null, ingest: modules.ingest || null, drums: modules.drums || null, live: null, engine: null }); this.clock = modules.audio;
+  constructor(modules) { super(); this.#m = modules; Object.assign(this, { library: modules.library, input: modules.input, audio: modules.audio, profile: modules.profile, career: modules.career, heist: modules.heist, practice: modules.practice, trainer: modules.trainer || null, ear: modules.ear || null, ingest: modules.ingest || null, extras: modules.extras || null, drums: modules.drums || null, live: null, engine: null }); this.clock = modules.audio;
     if (this.practice) this.audio?.on?.('loop', () => { if (this.state === 'playing' && this.request?.practice) this.#lap(true); });
     this.ingest?.on('step', e => { this.separating = e.done ? null : e; this.emit('separation', e); });
+    this.extras?.on('have', ({ id }) => { this.ingest?.recheck(); this.toast(id === 'words' ? 'Lyrics are in. I write them down while you are in the menus.' : 'Better notes are in. I split your songs while you are in the menus.', 'good'); this.#bgKick(); }); this.extras?.on('gone', () => this.ingest?.recheck());
     this.ear?.on('frame', f => this.#sing(f)); this.ear?.on('shout', e => this.#sing(e, true));
   }
 
-  setState(s) { if (this.state === s) return; const from = this.state; this.state = s; if (s === 'loading' || s === 'playing') { this.ingest?.stop(); this.#closeCloset(); } this.emit('state', s, from); const playing = s === 'playing' || s === 'loading'; playing || s === 'paused' ? this.library?.suspend?.() : this.library?.resume?.(); this.input?.setMode?.(s === 'playing' ? 'play' : 'menu'); document.body.classList.toggle('is-playing', s === 'playing'); playing ? this.#keepAwake() : this.#wake?.release?.().catch(() => { }); if (s === 'menu') { this.audio.menuMusic?.(true); this.#bgKick(); } else this.audio.menuMusic?.(false); }
+  setState(s) { if (this.state === s) return; const from = this.state; this.state = s; if (s === 'loading' || s === 'playing') { this.ingest?.stop(); this.#closeCloset(); } this.extras?.hold(['loading', 'playing', 'paused'].includes(s)); this.emit('state', s, from); const playing = s === 'playing' || s === 'loading'; playing || s === 'paused' ? this.library?.suspend?.() : this.library?.resume?.(); this.input?.setMode?.(s === 'playing' ? 'play' : 'menu'); document.body.classList.toggle('is-playing', s === 'playing'); playing ? this.#keepAwake() : this.#wake?.release?.().catch(() => { }); if (s === 'menu') { this.audio.menuMusic?.(true); this.#bgKick(); } else this.audio.menuMusic?.(false); }
   toast(text, kind = 'info') { this.emit('toast', { text, kind }); }
 
   // ---------- boot
@@ -157,7 +159,7 @@ export class App extends Emitter {
   async #storeChart(chart) { await this.library.putChart(chart); await this.library.updateMeta(chart.songId, { analyzed: true, bpm: Math.round(chart.tempo.bpm), rating: chart.rating, duration: chart.duration }); }
 
   async play(req) {
-    if (this.state === 'loading') return; this.previewSong(null); this.request = req = { mode: 'quickplay', modifiers: [], loadout: [], ...req, difficulty: req.difficulty || settings.get('lastDifficulty') };
+    if (this.state === 'loading') return; this.previewSong(null); req = { mode: 'quickplay', modifiers: [], loadout: [], ...req, difficulty: req.difficulty || settings.get('lastDifficulty') }; this.request = req = this.profile?.roster?.prepare(req) || req; // everybody as the character they are
     this.lyrics?.stop(); this.setState('loading'); const run = ++this.#loadToken, prog = (phase, progress) => this.emit('loading', { phase, progress }); if (this.engine) this.#m.sculptBand?.(req.look || this.profile?.look?.(), this.engine.tier);
     try {
       if (this.audioLocked) await this.audio.init().then(() => { this.audioLocked = false; });
@@ -174,7 +176,7 @@ export class App extends Emitter {
 
   #begin(chart, req, seed) {
     this.#endSessions(); const { GameSession, VocalSession, Band, Rival, Battle, DuelScore, Coop } = this.#m.game; this.show.setChart(chart); this.#ended = false; this.#warp = null;
-    const assist = { noFail: settings.get('noFail') || !!req.raid || ['practice', 'tutorial', 'demo', 'live'].includes(req.mode), autoStrum: settings.get('autoStrumAssist'), aim: settings.v.drumAim };
+    const assist = { noFail: settings.get('noFail') || !!req.raid || ['practice', 'tutorial', 'demo', 'live'].includes(req.mode), autoStrum: settings.get('autoStrumAssist'), aim: settings.v.drumAim, autoKick: settings.v.drumKick === 'self' };
     const specs = req.players?.length ? req.players : [{}], base = (p, i) => ({ chart: p.frets ? this.#m.game.withFrets(chart, p.frets) : chart, track: p.track || req.track || 'guitar', difficulty: p.difficulty || req.difficulty, modifiers: p.modifiers || req.modifiers, loadout: p.loadout || req.loadout, tuning: p.tuning || req.tuning, mode: req.mode, seed: seed + i, player: i, assist: p.noFail ? { ...assist, noFail: true } : assist, ...this.#handling(req), ...(req.raid ? { loot: 'off', whammySlam: false } : {}), rate: req.practice?.rate || 1 });
     const shout = settings.v.vocalShout !== false, sings = (p) => (p.part || p.track || req.track) === 'vocals';
     if (req.mode === 'band') { // makes everybody's session itself, and may gain some while playing
@@ -242,10 +244,10 @@ export class App extends Emitter {
   /** Hits seen by a camera arrive late, so a drummer's misses are only certain a moment after the note. */
   #drumSeat(s) { if (s.drums && !this.#robot(this.sessions.indexOf(s))) s.setGrace?.(this.#m.game.graceFor({ source: this.drums?.eyes?.active ? 'camera' : 'keys', offsetMs: this.#late?.ms ?? (settings.v.drumOffsetMs || 0) })); }
   /** Without a camera the keyboard is the kit: the one drummer who plays with keys gets them for the song. */
-  #drumBoard() { const i = this.sessions.findIndex((s, k) => s.drums && !this.#robot(k)); this.input.drumKeys = i < 0 || !this.#m.game.DrumKeys ? null : new this.#m.game.DrumKeys({ player: i, kick: /^(Key|Space|Digit|Arrow)/.test(settings.v.drumKickKey) ? settings.v.drumKickKey : 'Space' }); }
+  #drumBoard() { this.#drumEar(); const i = this.sessions.findIndex((s, k) => s.drums && !this.#robot(k)); this.input.drumKeys = i < 0 || !this.#m.game.DrumKeys ? null : new this.#m.game.DrumKeys({ player: i, kick: /^(Key|Space|Digit|Arrow)/.test(settings.v.drumKickKey) ? settings.v.drumKickKey : 'Space' }); }
   /** The player's own drum sounds, made to fit the song. */
   async #drumKit(chart, heard) { if (!this.sessions.some((s, i) => s.drums && !this.#robot(i)) || !this.#m.createKit) return; this.kit ??= this.drums?.kit || this.#m.createKit(this.audio); await this.kit.setSong(chart, heard)?.catch?.(e => console.warn('drum kit', e)); }
-  #endSessions() { this.#keepLate(); this.#lane?.attach(null); if (this.input) this.input.drumKeys = null; this.kit?.setSong?.(null); for (const s of this.sessions) s.clear?.(); this.sessions = []; this.rival = null; this.battle = null; }
+  #endSessions() { this.#keepLate(); this.#lane?.attach(null); if (this.input) this.input.drumKeys = null; this.drums?.strike?.expect?.(null); this.kit?.setSong?.(null); for (const s of this.sessions) s.clear?.(); this.sessions = []; this.rival = null; this.battle = null; }
   #timeWarp({ rate, dur }) { const base = this.sessions[0]?.rate ?? 1; this.clock.setRate(rate, { glide: .25 }); this.#warp = dur > 0 ? { until: this.clock.songTime + dur, base } : null; } // the rate is the song's own, not a factor
 
   // ---------- live
@@ -332,14 +334,19 @@ export class App extends Emitter {
   /** What the camera saw is judged by the soundcheck's own measurement, which already contains the sound's delay. */
   #when(ev) { return ev.source === 'camera' ? this.clock.songTimeAt(ev.time) - (this.#late?.ms ?? (settings.v.drumOffsetMs || 0)) / 1000 : this.judgeTime(ev.time); }
   /** The song itself corrects the camera's delay while somebody drums (src/game/drums/late.js); at the end the setting keeps what was learned. */
-  #learnLate(ev, s) { if (ev.source !== 'camera' || ev.type !== 'hit' || !s?.drums || !this.#m.game.Late) return; this.#late ??= new this.#m.game.Late(settings.v.drumOffsetMs || 0); if (this.#late.hit(this.clock.songTimeAt(ev.time), ev.lane, s.notes, s.rate || 1)) this.#drumSeat(s); }
+  #learnLate(ev, s) { if (ev.source !== 'camera' || (ev.type === 'hit' ? ev.early : ev.type !== 'settle') || !s?.drums || !this.#m.game.Late) return; this.#late ??= new this.#m.game.Late(settings.v.drumOffsetMs || 0); if (this.#late.hit(this.clock.songTimeAt(ev.time), ev.lane, s.notes, s.rate || 1)) this.#drumSeat(s); if (ev.at && s.judge.meant && settings.v.drumAim !== 'strict') { const l = s.judge.meant(this.#when(ev)); if (l >= 0) this.drums?.strike?.learn?.(l, ev.at); } }
   #keepLate() { const l = this.#late; this.#late = null; if (l?.moved && l.hits >= 40) settings.set('drumOffsetMs', Math.round(Math.max(-50, Math.min(500, l.ms)))); }
+  #whose(ev) { return this.battle?.seats ? this.battle.whose(ev) : this.sessions[ev.player] ? ev.player : 0; }
+  /** The song tells the camera when a hit is due: there a small stroke will do, and the drum sounds while the stick still falls (src/drums/strike). Strict aim plays without that help. */
+  #drumEar() {
+    const e = { type: 'hit', source: 'camera', player: 0, time: 0 }; this.drums?.strike?.expect?.((ms, kick, taken) => { if (this.state !== 'playing' || this.#ended || settings.v.drumAim === 'strict') return null; e.player = this.drums.player; e.time = ms; const s = this.sessions[this.#whose(e)]; return s?.drums && s.judge.due ? s.judge.due(this.#when(e), kick, taken) : 0; });
+  }
   #onInput(ev) {
     if (this.state === 'playing' && !this.#ended) {
       if (ev.type === 'pause') return performance.now() - this.#resumed < 250 ? undefined : void setTimeout(() => this.pause()); // after this key press is over, or the pause menu it opens takes the same Escape as "back"; and an Escape that has just closed that menu does not open it again
       if (this.cheers && ev.type === 'strum') { const t = this.judgeTime(ev.time), p = this.cheers.who(ev.device, this.room, t); if (p) { if (this.cheers.press(p.id, t)) this.emit('cheer', p); return void this.emit('input', ev); } } // whoever stands beside the stage: not a strum of the song
-      const band = this.battle?.seats ? this.battle : null, who = band ? band.whose(ev) : this.sessions[ev.player] ? ev.player : 0, s = band || this.sessions[ev.player] || this.sessions.length === 1 ? this.sessions[who] : null;
-      if (s && ev.type !== 'nav' && !this.#robot(who)) { this.#learnLate(ev, this.sessions[who]); (band || s).input(ev, this.#when(ev)); if (ev.type === 'hit' && this.sessions[who]?.drums) this.kit?.hit(ev.lane, ev.velocity, ev.time - (ev.source === 'camera' ? this.#late?.ms ?? (settings.v.drumOffsetMs || 0) : 0)); if (ev.type === 'whammy') this.clock.whammy?.(settings.v.whammyBend && s.state.sustaining ? ev.value : 0); if (ev.type === 'strum') this.#frameEvents.push({ type: 'strum', dir: ev.dir, player: who }); }
+      const band = this.battle?.seats ? this.battle : null, who = this.#whose(ev), s = band || this.sessions[ev.player] || this.sessions.length === 1 ? this.sessions[who] : null;
+      if (s && ev.type !== 'nav' && !this.#robot(who)) { const own = this.sessions[who]; this.#learnLate(ev, own); (band || s).input(ev, this.#when(ev)); if (ev.type === 'hit' && own?.drums && own.judge.heard >= 0) this.kit?.hit(own.judge.heard, ev.velocity, ev.time - (ev.source === 'camera' ? this.#late?.ms ?? (settings.v.drumOffsetMs || 0) : 0)); if (ev.type === 'whammy') this.clock.whammy?.(settings.v.whammyBend && s.state.sustaining ? ev.value : 0); if (ev.type === 'strum') this.#frameEvents.push({ type: 'strum', dir: ev.dir, player: who }); }
     }
     this.emit('input', ev);
   }
@@ -381,10 +388,14 @@ export class App extends Emitter {
   }
 
   // ---------- menu services
-  /** Plays a taste of a song in the menus; null stops it. */
-  async previewSong(id) {
-    const old = this.#preview; if (old) { this.#preview = null; const a = old.el; const f = setInterval(() => { a.volume = Math.max(0, a.volume - .12); if (a.volume <= 0) { clearInterval(f); a.pause(); URL.revokeObjectURL(old.url); } }, 25); }
+  /** Plays a song in the menus; null stops it. `best`: only its best seconds, over and over, or those of several songs in turn (id is a list). 'tasting' (id or null) says which one is heard. */
+  async previewSong(id, { best = false, difficulty } = {}) {
+    const old = this.#preview; if (old?.stop) { this.#preview = null; old.stop(); this.emit('tasting', null); } else if (old) { this.#preview = null; const a = old.el; const f = setInterval(() => { a.volume = Math.max(0, a.volume - .12); if (a.volume <= 0) { clearInterval(f); a.pause(); URL.revokeObjectURL(old.url); } }, 25); }
     if (!id || this.audioLocked) { if (this.state === 'menu') this.audio.menuMusic?.(true); return; }
+    if (best) {
+      const p = this.#preview = new Taste({ library: this.library, ids: [].concat(id), difficulty, pick: this.#m.game.pickClip, volume: () => settings.v.volMaster * settings.v.volMenu * 1.2, on: (x) => { if (this.#preview !== p) return; this.audio.menuMusic?.(false); this.emit('tasting', x); } });
+      if (!await p.run() && this.#preview === p) { this.#preview = null; p.stop(); this.emit('tasting', null); if (this.state === 'menu') this.audio.menuMusic?.(true); } return;
+    }
     const p = this.#preview = { id, el: new Audio(), url: '' }; let buf; try { buf = await this.library.getAudio(id); } catch { return; } if (this.#preview !== p) return;
     p.url = URL.createObjectURL(new Blob([buf])); p.el.src = p.url; p.el.volume = 0; p.el.onloadedmetadata = () => { if (p.el.duration > 40) p.el.currentTime = p.el.duration * .32; };
     try { await p.el.play(); } catch { return; } if (this.#preview !== p) { p.el.pause(); return; } this.audio.menuMusic?.(false); const vol = settings.v.volMaster * settings.v.volMenu * 1.2; const f = setInterval(() => { if (this.#preview !== p || p.el.volume >= vol - .04) return clearInterval(f); p.el.volume = Math.min(1, p.el.volume + .04); }, 30);

@@ -45,7 +45,7 @@ test('the daily: one song a day for everybody, goals pay once, streaks count and
 });
 
 test('side jobs can all be finished, and pay once', () => {
-  const g = newGame({ lib: makeLibrary(200, { analyzed: 1 }), skill: .85 }), seen = new Set(), paid = new Set(); for (let i = 0; i < 700 && paid.size < Object.keys(JOBS).length; i++) { for (const j of g.x.challenges.jobs()) { checkView(j); seen.add(j.id.replace(/\d+$/, '')); } const o = g.play(quick(g, g.lib.songs[(i * 17) % 200].id, { modifiers: i % 4 ? [] : ['mirror'] })); for (const l of o.cash.lines.filter(l => l.id === 'job')) for (const [k, d] of Object.entries(JOBS)) if (d.n.some(n => l.label === `Side job: ${d.text(n)}`)) paid.add(k); }
+  const g = newGame({ lib: makeLibrary(200, { analyzed: 1 }), skill: .85 }), seen = new Set(), paid = new Set(); for (let i = 0; i < 700 && paid.size < Object.keys(JOBS).length; i++) { for (const j of g.x.challenges.jobs()) { checkView(j); seen.add(j.id.replace(/\d+$/, '')); } const o = g.play(quick(g, g.lib.songs[(i * 17) % 200].id, { modifiers: i % 4 ? [] : ['mirror'] })); for (const l of o.cash.lines.filter(l => l.id === 'job')) for (const [k, d] of Object.entries(JOBS)) if (d.n.some(n => l.label === `Side gig: ${d.text(n)}`)) paid.add(k); }
   assert.deepEqual(Object.keys(JOBS).filter(k => !paid.has(k)), [], 'jobs nobody could finish');
 });
 

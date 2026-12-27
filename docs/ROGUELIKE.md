@@ -1,5 +1,7 @@
 # HEIST — the roguelike at the heart of ROGUE BAND
 
+> Written before the theme changed. The player reads "Rogue Tour", "Morale" and "Hype" now, see `docs/THEME.md`. The dungeon itself is only on with `?dungeon`.
+
 Heist is the flagship mode, the biggest button in the menu.
 Read `docs/ARCHITECTURE.md` first. This document adds `src/dungeon/` and overrides anything about Heist written elsewhere.
 

@@ -42,7 +42,7 @@ export const GEM_LOOKS = {
   bone: { name: 'Knucklebones', text: 'Roll them. See who loses a finger.', metal: '#e6dabd', rough: .75, gloss: .45, inner: .26, cap: '#8f8468' },
   obsidian: { name: 'Obsidian', text: 'Black glass with something lit inside.', metal: '#2c2a30', rough: .08, gloss: 1.5, inner: .55, cap: '#0b0a0c' },
   candy: { name: 'Poisoned Candy', text: 'Hard shell. Harder centre.', metal: '#f2ece2', rough: .12, gloss: 1.7, inner: .42, cap: '#d8d0c2' },
-  blood: { name: 'Dried Evidence', text: 'Dark red plating. Do not ask.', metal: '#7d1a12', rough: .3, gloss: 1, inner: .30, cap: '#2a0705' },
+  blood: { name: 'Dried Ketchup', text: 'Dark red plating. It was a long drive.', metal: '#7d1a12', rough: .3, gloss: 1, inner: .30, cap: '#2a0705' },
 };
 /** core/mid/edge: flame colours from hot to cold. lane: how much of the fret colour bleeds in. smoke: black tips. height, sparks multiply. */
 export const FLAME_LOOKS = {

@@ -9,7 +9,7 @@ def decode(t, o, on=.5, head=1, gap=.055):
     for i in np.flatnonzero(np.convolve(p > .02, np.ones(3), 'same') > 0) if False else range(len(t)):
         A = A * np.exp(-(t[i] - pt) / TAU) + p[i]; pt = t[i]
         if A >= on:
-            tb = t[i] + float(np.clip(o[i, 3], -4, 1.5)) * .05
+            tb = t[i] + float(np.clip(o[i, 3], -4, 2)) * .05
             if tb - last < gap: A = min(A, on * .9); continue
             if pads: e = np.exp(o[i, 5:10] - o[i, 5:10].max()); e /= e.sum()
             else: e = np.zeros(5)
@@ -29,7 +29,7 @@ def together(t, O, on=(.5, .5), calm=0., head=1, gap=.055):
             if P[k] is None: continue
             A[k] = A[k] * f + P[k][i]; lim = min(.95, on[k == 2] + more)
             if A[k] < lim: continue
-            o = O[k]; tb = t[i] + float(np.clip(o[i, 3], -4, 1.5)) * .05
+            o = O[k]; tb = t[i] + float(np.clip(o[i, 3], -4, 2)) * .05
             if tb - last[k] < gap: A[k] = min(A[k], lim * .9); continue
             if k < 2: e = np.exp(o[i, 5:10] - o[i, 5:10].max()); e /= e.sum()
             else: e = np.zeros(5)

@@ -4,10 +4,10 @@ import { heroPortrait, MODE_ART } from '../art/illustrations.js';
 import { songArt, typeset, stockFor, roleFor, fitSize } from '../art/posters.js';
 import { DIFFICULTIES, DIFF_NAME, stagger } from './common.js';
 const MODES = [
-  { id: 'battle', name: 'Fight a Hero', line: 'You against the machine, powers live. Steal the crowd before the last chorus.', art: 'boss', players: 1 },
-  { id: 'battle2', name: 'Fight a friend', line: 'One rope, two guitars. Loot runs give you things to do to each other.', art: 'versus', players: 2 },
+  { id: 'battle', name: 'Fight a Headliner', line: 'You against the machine, powers live. Win the crowd before the last chorus.', art: 'boss', players: 1 },
+  { id: 'battle2', name: 'Fight a friend', line: 'One rope, two guitars. Some runs of notes give you things to do to each other.', art: 'versus', players: 2 },
   { id: 'duel', name: 'Trade solos', line: 'You take a section, they take a section. Better hands win, whatever the difficulty.', art: 'quickplay', players: 2 },
-  { id: 'coop', name: 'One band', line: 'Shared Villainy, shared crowd. If one of you goes down, the other can drag them back up.', art: 'live', players: 2 },
+  { id: 'coop', name: 'One band', line: 'One Rogue meter, one crowd. If one of you goes down, the other can drag them back up.', art: 'live', players: 2 },
   { id: 'party', name: 'Pass the guitar', line: 'One guitar, up to eight people. Handicaps keep it fair, or at least funny.', art: 'job', players: 0 },
 ];
 const MEM = { mode: 0, hero: 0, skill: null, d: [null, null], song: null };
@@ -39,7 +39,7 @@ export function face(ctx, { mode = 'battle' } = {}) {
     starting = true; const base = { songId: MEM.song, difficulty: MEM.d[0], mode: mode === 'battle2' ? 'battle' : mode }; ctx.play(two ? { ...base, players: [{ difficulty: MEM.d[0] }, { difficulty: MEM.d[1] }] } : { ...base, rival: { id: hero.id, name: hero.name, title: hero.title, skill: MEM.skill ?? hero.skill, difficulty: MEM.d[0] } });
   };
   const row = (label, val, o) => ({ el: h('div.opt', null, h('span.lab', null, label), val), ...o });
-  const rows = [{ el: h('div.opt.btn.vf-go', null, mode === 'coop' ? 'Start the show' : 'Fight'), confirm: start, legend: { confirm: 'Start' } }, row('Song', v.song, { confirm: pick, legend: { confirm: 'Pick a song' } }), two ? null : row('Hero', v.h, { confirm: () => pickHero(1), alt1: () => pickHero(-1), alt2: () => pickHero(1), legend: { confirm: 'Next', alt1: 'Last', alt2: 'Next' } }), two ? null : row('Their mood', v.s, { confirm: () => skill(1), alt1: () => skill(-1), alt2: () => skill(1), legend: { confirm: 'Next', alt1: 'Calmer', alt2: 'Meaner' } }), row(two ? 'Player one' : 'Difficulty', v.d0, cyc(0)), two ? row('Player two', v.d1, cyc(1)) : null].filter(Boolean);
+  const rows = [{ el: h('div.opt.btn.vf-go', null, mode === 'coop' ? 'Start the show' : 'Fight'), confirm: start, legend: { confirm: 'Start' } }, row('Song', v.song, { confirm: pick, legend: { confirm: 'Pick a song' } }), two ? null : row('Headliner', v.h, { confirm: () => pickHero(1), alt1: () => pickHero(-1), alt2: () => pickHero(1), legend: { confirm: 'Next', alt1: 'Last', alt2: 'Next' } }), two ? null : row('Their mood', v.s, { confirm: () => skill(1), alt1: () => skill(-1), alt2: () => skill(1), legend: { confirm: 'Next', alt1: 'Calmer', alt2: 'Meaner' } }), row(two ? 'Player one' : 'Difficulty', v.d0, cyc(0)), two ? row('Player two', v.d1, cyc(1)) : null].filter(Boolean);
   const mid = h('div.vf-mid', null, song, h('div.vf-rows', null, rows.map(r => r.el))), el = h('div', null, h('header.head', null, h('h1.misreg', null, M.name), h('div.sub', null, M.line)), h('div.cols.vf', null, L, mid, R)); vals(); draw(); focus.set(rows, songMeta() ? 0 : 1); stagger([L, R]);
   return {
     el, focus, backdrop: 'wall', repeat: new Set(), legend: () => ({ back: 'Back', move: 'Settings', ...focus.current?.legend }), leave: () => { if (two && !starting && ctx.router.id !== 'library') inp?.setPlayerCount?.(1); },

@@ -52,10 +52,13 @@ class Cascade {
 }
 
 export class Ocean {
-  /** shore(x, z): metres of open water around a point near the coast. fog/env/clouds come from the atmosphere. */
-  constructor(atm, { level = -36, shore = null, cascades = 3, size = 256, waves = 72, mesh = 1, reach = 470 } = {}) {
-    this.atm = atm; this.level = level; this.reach = reach; this.eye = uniform(new THREE.Vector3()); this.cascades = Array.from({ length: cascades }, (_, i) => new Cascade(i, { size, waves })); this.frame = 0; this.acc = cascades > 0 ? new Array(cascades).fill(0) : [];
-    this.calm = uniform(1); this.shoreTex = shore ? bakeShore(shore, reach) : null; this.plain = mesh < .7;
+  /**
+   * shore(x, z): metres of open water around a point near the coast. fog/env/clouds come from the atmosphere.
+   * still: a sheltered bay, where the wind only ever raises ripples. mirror: a planar mirror from engine.mirrors at this level, so hills and cliffs stand on their heads in it.
+   */
+  constructor(atm, { level = -36, shore = null, cascades = 3, size = 256, waves = 72, mesh = 1, reach = 470, still = false, mirror = null } = {}) {
+    this.atm = atm; this.still = still; this.planar = mirror; this.level = level; this.reach = reach; this.eye = uniform(new THREE.Vector3()); this.cascades = Array.from({ length: cascades }, (_, i) => new Cascade(i, { size, waves })); this.frame = 0; this.acc = cascades > 0 ? new Array(cascades).fill(0) : [];
+    this.calm = uniform(still ? .5 : 1); this.shoreTex = shore ? bakeShore(shore, reach) : null; this.plain = mesh < .7;
     // rings grow with distance; the last one lies past the horizon
     const rings = Math.round(230 * mesh), seg = Math.round(300 * mesh), pos = new Float32Array(((rings + 1) * seg) * 3), idx = []; for (let r = 0; r <= rings; r++) { const t = r / rings, R = 260 * t * t + 27500 * Math.pow(t, 7.5) + (r ? .5 : 0); for (let s = 0; s < seg; s++) { const a = (s + (r & 1) * .5) / seg * TWO_PI, k = (r * seg + s) * 3; pos[k] = Math.cos(a) * R; pos[k + 2] = Math.sin(a) * R; if (r < rings) { const n = (s + 1) % seg, p = r * seg, q = p + seg; if (r & 1) idx.push(p + s, p + n, q + n, p + s, q + n, q + s); else idx.push(p + s, p + n, q + s, p + n, q + n, q + s); } } }
     const g = this.geometry = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -81,12 +84,15 @@ export class Ocean {
       // Bruneton's fit for the mean Fresnel of a rough sea
       const F = pow(nv.oneMinus(), exp(sigma.mul(-2.69)).mul(5)).div(pow(sigma, 1.5).mul(22.7).add(1)).mul(.98).add(.02).clamp().toVar();
       const Rf = reflect(V.negate(), N).toVar(); Rf.y.assign(max(Rf.y.abs(), .012).add(sigma.mul(.22))); const R = normalize(Rf).toVar();
-      const mirror = atm.env.reflect(R, clamp(sigma.mul(11).add(.6), .6, 4.2)).toVar();
+      const M = this.planar, image = () => { // a facet that leans toward you shows what stands higher: slopes along the view stretch the picture, slopes across it hardly move it
+        const c = M.matrix.mul(vec4(W.x, this.level, W.z, 1)), f = normalize(v.xz), along = dot(sl, f), across = sl.x.mul(f.y).sub(sl.y.mul(f.x)); return M.node.sample(c.xy.div(c.w).add(vec2(across.mul(V.y.mul(1.2).add(.04)), along.mul(.9))).clamp(.002, .998)).level(clamp(sigma.mul(12), 0, 2.5)).rgb;
+      };
+      const mirror = (M ? image() : atm.env.reflect(R, clamp(sigma.mul(11).add(.6), .6, 4.2))).toVar();
       const L = SKY.keyDir, E = vec3(SKY.keyColor).mul(atm.clouds.shadowAt(W)).toVar(), H = normalize(L.add(V)).toVar(), a2 = lost.x.add(lost.y).mul(.5).add(.00022).toVar();
       const h = H.y.max(.05), hs = vec2(H.x, H.z).div(h).add(sl).toVar();   // slope a facet needs to mirror the sun, relative to the visible one
       const D = exp(dot(hs, hs).div(a2.mul(2)).negate()).div(a2.mul(TWO_PI).mul(h.pow(4))), glint = D.mul(F.mul(.4).add(.03)).div(nv.mul(4).max(.12)).mul(smoothstep(-.01, .03, L.y)).min(14);
       const suv = W.xz.div(this.reach).add(.5), rim = max(abs(suv.x.sub(.5)), abs(suv.y.sub(.5))), surf = (this.shoreTex ? mix(this.shoreTex.sample(suv).level(0).r.mul(60), 60, smoothstep(.46, .495, rim)) : float(60)).toVar(), shallow = exp(surf.mul(-.075)).toVar();
-      const body = mix(vec3(.0035, .017, .026), vec3(.012, .06, .058), shallow.mul(.85)), down = vec3(SKY.ambient).add(E.mul(max(L.y, 0)).div(Math.PI)).toVar();
+      const body = this.still ? vec3(.0075, .0125, .0115) : mix(vec3(.0035, .017, .026), vec3(.012, .06, .058), shallow.mul(.85)), down = vec3(SKY.ambient).add(E.mul(max(L.y, 0)).div(Math.PI)).toVar();
       const crest = smoothstep(.1, 2.6, vDisp.w).mul(smoothstep(900, 150, dist)), back = pow(max(dot(normalize(vec3(L.x, 0, L.z)), V.negate()), 0), 3), through = vec3(.012, .1, .078).mul(E).mul(crest.mul(back.mul(1.4).add(.12))).mul(N.y.oneMinus().mul(3).add(.35));
       const water = body.mul(down).mul(1.6).add(through).mul(F.oneMinus());
       // foam: whitecaps that streak downwind, and surf that runs at the rock in pulses and drains back as lace
@@ -100,7 +106,7 @@ export class Ocean {
     return m;
   }
   update(show, dt, camera) {
-    if (!camera) return; const W = this.atm.weather, U = 5.5 + 11.5 * W.now.swell + (W.wind - W.now.wind) * .3; this.frame++; camera.getWorldPosition(this.eye.value);
+    if (!camera) return; const W = this.atm.weather, U = this.still ? 1.5 + W.wind * .1 : 5.5 + 11.5 * W.now.swell + (W.wind - W.now.wind) * .3; this.frame++; camera.getWorldPosition(this.eye.value);
     const halve = dt < 1 / 40;   // each scale is refreshed every other frame, the scales in turn: from a cliff nobody sees a wave step
     this.cascades.forEach((c, i) => { c.setWind(U); c.breaking.value = .74 - .12 * (1 - W.now.swell); this.acc[i] += dt; if (!halve || ((this.frame + i) & 1) === 0 || this.frame < 3) { c.render(this.atm.renderer, WEATHER.time.value, this.acc[i]); this.acc[i] = 0; } });
   }

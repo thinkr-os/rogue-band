@@ -16,6 +16,7 @@
 // The .joints file, little endian:  'JNT1' · uint32 header length L · L bytes JSON {n, w, h, joints, net, video, ms} · float64 t[n] (ms, from the file's own timestamps) ·
 //   float32 ok[n] (1 = a player is tracked) · float32 kp[n][17][3]  = x, y, confidence exactly as in docs/DRUMS.md: picture heights, y down, x mirrored, L/R the player's own, never smoothed.
 //   then float32 move[n][3] = how the CAMERA moved since the picture before (dx, dy, zoom; src/drums/eyes/move.js), all 0 while it stands still. Files made before this existed end after kp (no header.move).
+//   then float32 tip[n][2][3] = the end of the stick in the left and the right hand: x, y, confidence (0 = none seen). Only if the header has `tip`.
 //   n is every picture in the file, in order (with --drop: every picture that survived; header.index then lists which).
 // Python:
 //   def joints(p):
@@ -53,11 +54,11 @@ export async function decode(file, { start = 0, seconds = 0 } = {}, onFrame) {
 const rnd = (seed) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 async function track(file, out, o, nets) {
   // the final timestamps come after decoding: joints are stored by picture and dated at the end
-  const tr = await Tracker.create(nets, { flip: o.flip }), ok = [], kp = [], move = [], index = [], r = rnd(7), a = performance.now(); let busy = 0;
-  const info = await decode(file, o, (im, i, at) => { if (o.drop && r() < o.drop) return; const b = performance.now(), f = tr.push(im, at); busy += performance.now() - b; index.push(i); ok.push(f.ok ? 1 : 0); kp.push(f.kp.slice()); move.push(f.move.slice()); });
-  const n = kp.length, h = { n, w: info.w, h: info.h, joints: 17, move: 3, net: nets.name, video: path.basename(file), ms: +(busy / n).toFixed(2) }; if (o.drop) h.index = index; let head = Buffer.from(JSON.stringify(h)); head = Buffer.concat([head, Buffer.alloc(-(8 + head.length) & 7, 32)]);
-  const t = Float64Array.from(index, i => info.t[i]), all = new Float32Array(n * 51); kp.forEach((k, i) => all.set(k, i * 51)); const mv = new Float32Array(n * 3); move.forEach((m, i) => mv.set(m, i * 3)); const L = Buffer.alloc(8); L.write('JNT1'); L.writeUInt32LE(head.length, 4); const by = (v) => Buffer.from(v.buffer, v.byteOffset, v.byteLength);
-  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out + '.tmp', Buffer.concat([L, head, by(t), by(Float32Array.from(ok)), by(all), by(mv)])); fs.renameSync(out + '.tmp', out);
+  const tr = await Tracker.create(nets, { flip: o.flip }), ok = [], kp = [], move = [], tip = [], index = [], r = rnd(7), a = performance.now(); let busy = 0;
+  const info = await decode(file, o, (im, i, at) => { if (o.drop && r() < o.drop) return; const b = performance.now(), f = tr.push(im, at); busy += performance.now() - b; index.push(i); ok.push(f.ok ? 1 : 0); kp.push(f.kp.slice()); move.push(f.move.slice()); tip.push(f.tip.slice()); });
+  const n = kp.length, h = { n, w: info.w, h: info.h, joints: 17, move: 3, tip: 6, net: nets.name, video: path.basename(file), ms: +(busy / n).toFixed(2) }; if (o.drop) h.index = index; let head = Buffer.from(JSON.stringify(h)); head = Buffer.concat([head, Buffer.alloc(-(8 + head.length) & 7, 32)]);
+  const t = Float64Array.from(index, i => info.t[i]), all = new Float32Array(n * 51); kp.forEach((k, i) => all.set(k, i * 51)); const mv = new Float32Array(n * 3); move.forEach((m, i) => mv.set(m, i * 3)); const tp = new Float32Array(n * 6); tip.forEach((m, i) => tp.set(m, i * 6)); const L = Buffer.alloc(8); L.write('JNT1'); L.writeUInt32LE(head.length, 4); const by = (v) => Buffer.from(v.buffer, v.byteOffset, v.byteLength);
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out + '.tmp', Buffer.concat([L, head, by(t), by(Float32Array.from(ok)), by(all), by(mv), by(tp)])); fs.renameSync(out + '.tmp', out);
   if (o.json) fs.writeFileSync(out + '.json', kp.map((k, i) => JSON.stringify([+t[i].toFixed(3), ok[i], ...Array.from(k, v => +v.toFixed(5))])).join('\n') + '\n');
   return { file, n, seconds: (t[n - 1] - t[0]) / 1000, wall: (performance.now() - a) / 1000, ms: h.ms, seen: ok.reduce((s, v) => s + v, 0) / n };
 }

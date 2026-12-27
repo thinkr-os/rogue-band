@@ -16,7 +16,7 @@ const backupStore = () => { const m = new Map(); return { m, put: async (s, k, v
 
 test('a busy save survives a restart, an export and an import exactly', () => {
   const g = busy(), v = JSON.stringify(g.profile.v), p2 = new Profile({ store: new SaveStore({ local: g.storage, backup: null }), now: () => g.clock.t }); assert.deepEqual(JSON.parse(JSON.stringify(p2.v)), JSON.parse(v)); assert.equal(p2.recovered, null); assert.equal(p2.repairs, 0, 'the shape rejects something the game writes');
-  const p3 = new Profile({ store: new SaveStore({ local: memoryStorage(), backup: null }), now: () => g.clock.t }), r = p3.importJSON(g.profile.exportJSON()); assert.ok(r.ok, r.error); assert.match(r.summary, /Mum, level \d+/); const strip = s => { const o = JSON.parse(s); delete o.updated; return o; }; assert.deepEqual(strip(JSON.stringify(p3.v)), strip(v)); assert.equal(p3.look().guitar, 'widow'); assert.match(p3.exportName(), /^guitar-villain-mum-2026/);
+  const p3 = new Profile({ store: new SaveStore({ local: memoryStorage(), backup: null }), now: () => g.clock.t }), r = p3.importJSON(g.profile.exportJSON()); assert.ok(r.ok, r.error); assert.match(r.summary, /Mum, level \d+/); const strip = s => { const o = JSON.parse(s); delete o.updated; return o; }; assert.deepEqual(strip(JSON.stringify(p3.v)), strip(v)); assert.equal(p3.look().guitar, 'widow'); assert.match(p3.exportName(), /^rogue-band-mum-2026/);
   for (const [k, x] of Object.entries({ header: p3.header(), stats: p3.statsView(), history: p3.historyView(), achievements: p3.achievementsView(), song: p3.songView('song1-1') })) checkView(x, k); assert.ok(g.storage.size < 2.5e6); console.log('busy save:', (v.length / 1024).toFixed(0), 'KB');
 });
 

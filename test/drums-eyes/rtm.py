@@ -58,19 +58,23 @@ class RTMPose(nn.Module):
     def forward(s, x): return s.head(s.backbone(x)[-1])
 
 class FuseHead(nn.Module):
-    """Like Head, but it also sees the finer stage-3 map (half of the detail sits there) and gives every joint `mult` channels."""
-    def __init__(s, ch, K, hw, mult=1, mid=96, dim=256, split=2):
-        super().__init__(); H, W = hw; s.K, s.mult = K, mult; s.fine = CM(ch[-2], mid); s.coarse = CM(ch[-1], mid); s.final_layer = nn.Conv2d(mid, K * mult, 5, 1, 2); n = H * W // 256 * mult
+    """Like Head, but it also sees the finer stage-3 map (half of the detail sits there) and gives every joint `mult` channels.
+    thin: and a look at the stage-2 map, in which a stick two pixels wide is still a line. Starts at nothing, so a network trained without it stays what it was."""
+    def __init__(s, ch, K, hw, mult=1, thin=False, mid=96, dim=256, split=2):
+        super().__init__(); H, W = hw; s.K, s.mult = K, mult; s.thin = CM(ch[-3], mid, 3, 2) if thin else None; thin and nn.init.zeros_(s.thin.bn.weight); s.fine = CM(ch[-2], mid); s.coarse = CM(ch[-1], mid); s.final_layer = nn.Conv2d(mid, K * mult, 5, 1, 2); n = H * W // 256 * mult
         s.mlp = nn.Sequential(ScaleNorm(n), nn.Linear(n, dim, bias=False)); s.gau = GAU(dim); s.cls_x = nn.Linear(dim, W * split, bias=False); s.cls_y = nn.Linear(dim, H * split, bias=False)
     def forward(s, f):
-        x = s.fine(f[-2]) + F.interpolate(s.coarse(f[-1]), scale_factor=2, mode='nearest'); x = s.gau(s.mlp(s.final_layer(x).flatten(2).reshape(x.shape[0], s.K, -1))); return s.cls_x(x), s.cls_y(x)
+        x = s.fine(f[-2]) + F.interpolate(s.coarse(f[-1]), scale_factor=2, mode='nearest'); x = x + s.thin(f[-3]) if s.thin else x; x = s.gau(s.mlp(s.final_layer(x).flatten(2).reshape(x.shape[0], s.K, -1))); return s.cls_x(x), s.cls_y(x)
 class Eye(nn.Module):
     """Our networks: the same backbone, FuseHead, any input size divisible by 32"""
-    def __init__(s, size, K, hw, mult=1): super().__init__(); s.backbone = Backbone(size); s.head = FuseHead(s.backbone.ch, K, hw, mult); s.hw, s.K, s.size, s.mult = tuple(hw), K, size, mult
+    def __init__(s, size, K, hw, mult=1, thin=False): super().__init__(); s.backbone = Backbone(size); s.head = FuseHead(s.backbone.ch, K, hw, mult, thin); s.thin = thin; s.hw, s.K, s.size, s.mult = tuple(hw), K, size, mult
     def forward(s, x): return s.head(s.backbone(x))
     def start(s, path):
         """begin with the pretrained RTMPose backbone and joint attention"""
         sd = torch.load(path, map_location='cpu', weights_only=False); sd = sd.get('state_dict', sd); s.backbone.load_state_dict({k[9:]: v for k, v in sd.items() if k.startswith('backbone.')}); s.head.gau.load_state_dict({k[9:]: v for k, v in sd.items() if k.startswith('head.gau.')}); return s
+def eye(c):
+    """the network of one of our checkpoints"""
+    m = Eye(c['size'], c['K'], tuple(c['hw']), c.get('mult', 1), c.get('thin', False)); m.load_state_dict(c['net']); return m
 def decode(o, r=4, beta=10.):
     """(B,K,n) scores -> position 0..1 along the axis, probability that the truth is within r+.5 bins"""
     p = (o.float() * beta).softmax(-1); n = p.shape[-1]; m = p.argmax(-1); i = (m[..., None] + torch.arange(-r, r + 1, device=o.device)); ok = (i >= 0) & (i < n); w = p.gather(-1, i.clamp(0, n - 1)) * ok; q = w.sum(-1); return ((w * i).sum(-1) / q + .5) / n, q

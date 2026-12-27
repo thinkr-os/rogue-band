@@ -33,7 +33,7 @@ export const STAGE = ['On its own', 'Packed closer', 'With its neighbours', 'Mov
 export const stages = (n, beaten) => h('div.ws-stages', null, STAGE.map((_, i) => h('i', { class: beaten || i < n ? 'on' : i === n ? 'now' : '' })), h('span', null, beaten ? 'Beaten' : `Next: ${STAGE[Math.min(6, n || 0)].toLowerCase()}`));
 export const trend = (t) => t > .25 ? 'Getting better' : t < -.25 ? 'Slipping' : 'No change yet';
 export const songNames = (ctx, songs, n = 3) => (songs || []).map(s => ({ s, m: songMeta(ctx, s.songId) || safe(() => ctx.app.library.get?.(s.songId)) })).filter(x => x.m).slice(0, n).map(({ s, m }) => h('div.kv', null, h('span.nowrap', null, m.title), h('b', null, `${s.missed} of ${s.count} missed`)));
-export const MEDAL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', villain: 'Villain' };
+export const MEDAL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', villain: 'Rogue' };
 export const medal = (id, cls = '') => h('span.ws-medal', { class: `${id || 'none'} ${cls}` }, ic(id === 'villain' ? 'skull' : 'star'));
 /** Sends a plan to the app. Every way into training goes through here, so that a refusal is always said out loud. */
 export async function train(ctx, plan) {

@@ -35,8 +35,8 @@ def loss(o, Y, M, A, what):
     import torch, torch.nn.functional as F
     n = M.clamp(max=1).sum() + 1; a = (F.binary_cross_entropy_with_logits(o[..., :3], Y, reduction='none') * M).sum() / n * 20; on = ~torch.isnan(A[..., 0]); o = o[on]; A = A[on]
     if not len(A): return a
-    # what matters is the picture in which the hit goes out: about 0 to 80 ms after it
-    w = torch.exp(-((A[:, 0] + .035) / .045) ** 2) + .05; w = w / w.sum(); b = o[:, 4].clamp(-4, 2); t = ((o[:, 3] - A[:, 0] / .05).abs() * torch.exp(-b) + b)
+    # what matters are the pictures in which the hit goes out: 40 ms before it to 60 ms after it
+    w = torch.exp(-((A[:, 0] + .005) / .06) ** 2) + .05; w = w / w.sum(); b = o[:, 4].clamp(-4, 2); t = ((o[:, 3] - A[:, 0] / .05).abs() * torch.exp(-b) + b)
     l = a + .5 * (t * w).sum() + .5 * ((o[:, -1] - A[:, 2]).abs() * w).sum()
     return l + .5 * (F.cross_entropy(o[:, 5:10], A[:, 1].long(), reduction='none') * w).sum() if what == 'hand' else l
 
@@ -94,7 +94,7 @@ def main():
     p = argparse.ArgumentParser(); p.add_argument('run'); p.add_argument('--steps', type=int, default=9000); p.add_argument('--c', type=int, default=64); p.add_argument('--lr', type=float, default=2.5e-3); p.add_argument('--shards', type=int, default=0); p.add_argument('--frames', type=int, default=16000); p.add_argument('--workers', type=int, nargs=2, default=[3, 1]); p.add_argument('--init', default=''); p.add_argument('--data', default=os.path.join(OUT, os.environ.get('STRIKE_DATA', 'data'))); p.add_argument('--films', default='train1', help='sets of rendered films, tracked by the real tracker, to mix in; - for none'); p.add_argument('--tracks', default='j', help='folder of the .joints inside each set of films: a new tracker gets a new one'); p.add_argument('--dear', type=float, default=4., help='how many times worse a false hit is while nobody drums'); p.add_argument('--copies', type=int, default=12); a = p.parse_args(); idle()
     import torch; from threading import Thread
     torch.set_num_threads(1); t0 = time.time(); S = cached(a.data, 'train', a.shards); V = cached(a.data, 'validation', 3, 2); R = None
-    if a.films != '-': from real import real; k = len(S.clips); q, nets, n = real(a.films.split(','), a.copies, tracks=a.tracks); S.join(q); R = real(['val1'], tracks=a.tracks)[0]; print(f'{n} films of {nets} make {len(S.clips) - k} clips; {len(R.clips)} films to check with', flush=True)
+    if a.films != '-': from real import real; k = len(S.clips); q, nets, n = real(a.films.split(','), a.copies, tracks=a.tracks); S.join(q); R = real(['val1', 'tipsval'], tracks=a.tracks)[0]; print(f'{n} films of {nets} make {len(S.clips) - k} clips; {len(R.clips)} films to check with', flush=True)
     os.makedirs(os.path.join(OUT, 'runs'), exist_ok=True); print(f'{len(S.clips)} clips, {len(S.hands)} hands, {len(S.feet)} feet, read in {time.time() - t0:.0f} s', flush=True)
     W = [Thread(target=learn, args=(w, a, S, V, k, R)) for w, k in zip(('hand', 'foot'), a.workers) if k]; [w.start() for w in W]; [w.join() for w in W]; print('done', flush=True)
 

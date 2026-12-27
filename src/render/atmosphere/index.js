@@ -31,15 +31,17 @@ import { setWeather as tellMaterials } from '../materials/globals.js';
 export { WEATHERS, WEATHER, SKY, WIND, SHELTER, createHeadland, turfColor, groundMaterial };
 export * from './shared.js';
 const V3 = THREE.Vector3;
+/** Venues under the open sky. Everything else only has windows. */
+export const OUTDOORS = new Set(['coast', 'cabin', 'lookout']);
 
 export function createAtmosphere(opts) { return new Atmosphere(opts); }
 
 export class Atmosphere extends Emitter {
   /**
-   * engine: {renderer, camera}. venue: its id; 'coast' is outdoors, anything else gets mode 'window' (dome and moonlight, nothing more).
+   * engine: {renderer, camera}. venue: its id; those in OUTDOORS have sky, sea and weather, anything else gets mode 'window' (dome and moonlight, nothing more).
    * hours, weather: starting state. reach: metres the key light's shadows should cover. Costs nothing on the GPU until attach().
    */
-  constructor({ engine, tier = engine.tier || 'high', venue = 'coast', mode = venue === 'coast' ? 'outdoor' : 'window', hours = mode === 'window' ? 23 : 17.6, weather = 'clear', reach = 70, seed = 77, moonPhase = .36 }) {
+  constructor({ engine, tier = engine.tier || 'high', venue = 'coast', mode = OUTDOORS.has(venue) ? 'outdoor' : 'window', hours = mode === 'window' ? 23 : 17.6, weather = 'clear', reach = 70, seed = 77, moonPhase = .36 }) {
     super(); this.engine = engine; this.renderer = engine.renderer; this.mode = mode; this.tierName = typeof tier === 'string' ? tier : tier?.name || 'high';
     const T = this.tier = mode === 'window' ? WINDOW : TIERS[this.tierName] || TIERS.high;
     this.group = new THREE.Group(); this.group.name = 'Atmosphere'; this.scene = null; this.parts = [];
