@@ -3,7 +3,7 @@
 //   npm run site:dev                → http://localhost:8000, rebuilt and reloaded whenever something in site/ changes
 //   options: --repo=owner/name --site=https://… --release=file.json (what GitHub says about the latest release)
 // On GitHub the workflow fills these in by itself, so a fork's page points at the fork and shows the checksum of the fork's own zip.
-import * as esbuild from 'esbuild'; import { createHash } from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { createElement } from 'react'; import { renderToString } from 'react-dom/server'; import { villain } from '../../src/ui/art/illustrations.js';
+import * as esbuild from 'esbuild'; import { createHash } from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { createElement } from 'react'; import { renderToString } from 'react-dom/server'; import { villain, MODE_ART } from '../../src/ui/art/illustrations.js'; import { crewPoster } from '../../src/ui/band/art.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), at = (...p) => path.join(root, ...p), out = at('dist/site');
 const o = Object.fromEntries(process.argv.slice(2).map((a) => { const i = a.indexOf('='); return i < 0 ? [a.slice(2), true] : [a.slice(2, i), a.slice(i + 1)]; }));
 const repo = o.repo || process.env.GITHUB_REPOSITORY || 'thinkr-os/rogue-band', site = (o.site || 'http://localhost:8000').replace(/\/+$/, '');
@@ -58,7 +58,11 @@ const page = {
 
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 fs.cpSync(at('site/media'), path.join(out, 'media'), { recursive: true }); fs.cpSync(at('src/ui/fonts'), path.join(out, 'fonts'), { recursive: true }); fs.copyFileSync(at('assets/icon/rogue-band.svg'), path.join(out, 'media/icon.svg')); fs.writeFileSync(path.join(out, '.nojekyll'), '');
-fs.writeFileSync(path.join(out, 'media/poster.svg'), villain().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('var(--i0)', '#eadfc7').replaceAll('var(--i1)', '#16130f').replaceAll('var(--i2)', '#d92512'));
+/** The game's two-ink drawings as files, in the inks of the paper they hang on (src/ui/css/base.css). */
+const print = (name, art, [paper, key, spot]) => fs.writeFileSync(path.join(out, `media/${name}.svg`), art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('var(--i0)', paper).replaceAll('var(--i1)', key).replaceAll('var(--i2)', spot));
+const BONE = ['#eadfc7', '#16130f', '#d92512'], KRAFT = ['#ecd3a8', '#17110a', '#bb1e0d'], RED = ['#f3e7d0', '#1a0b08', '#f3b53a'];
+print('poster', villain(), BONE); print('mode-tour', MODE_ART.heist(), KRAFT); print('mode-quick', MODE_ART.quickplay(), RED); print('mode-come', MODE_ART.takeover(), BONE); print('mode-shed', MODE_ART.practice(), BONE);
+globalThis.document = { createElement: () => ({ set innerHTML(v) { this.firstElementChild = { innerHTML: v.replace(/^<svg[^>]*>|<\/svg>$/g, '') }; } }) }; print('mode-band', crewPoster(), BONE); delete globalThis.document; // this one takes its icons out of drawn elements
 const dev = !!o.serve, options = {
   absWorkingDir: root, entryPoints: ['site/src/main.jsx', 'site/style.css'], bundle: true, splitting: true, format: 'esm', outdir: out, entryNames: dev ? '[name]' : '[name]-[hash]', chunkNames: '[name]-[hash]', target: ['es2022', 'chrome111', 'safari16.4', 'firefox114'], minify: !dev, metafile: true, jsx: 'automatic', external: ['media/*', 'fonts/*'], logLevel: 'warning', legalComments: 'linked',
   define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') }, banner: dev ? { js: "new EventSource('/esbuild').addEventListener('change', () => location.reload());" } : { js: `/* Rogue Band. Copyright (C) 2026 thinkr-os and contributors. GPL-3.0-or-later. https://github.com/${repo} */` }, plugins: [workers, page],

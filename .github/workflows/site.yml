@@ -4,7 +4,7 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'tools/site/**', 'tools/player/plan.json', 'src/analysis/**', 'src/core/**', 'src/ui/art/**', 'src/ui/fonts/**', 'package-lock.json', '.github/workflows/site.yml']
+    paths: ['site/**', 'tools/site/**', 'tools/player/plan.json', 'src/analysis/**', 'src/core/**', 'src/ui/art/**', 'src/ui/band/**', 'src/ui/drums/art.js', 'src/ui/fonts/**', 'package-lock.json', '.github/workflows/site.yml']
   workflow_run:
     workflows: [release]
     types: [completed]

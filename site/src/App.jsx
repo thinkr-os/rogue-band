@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TryIt } from './TryIt.jsx';
 import { Screen } from './Screen.jsx';
+import { Menu } from './Menu.jsx';
 import { Checksum, Copy } from './Checksum.jsx';
 
 /** @param {{ info: { repo: string, name: string, version: string, sha256: string, size: number, extra: number, download: string } }} props  filled in by tools/site/build.mjs */
@@ -13,8 +14,8 @@ export function App({ info }) {
       <main>
         <TryIt download={info.download} />
         <Screen />
+        <Menu />
         <News />
-        <Tour />
         <Story />
         <Get info={info} github={github} />
         <SmallPrint github={github} />
@@ -40,7 +41,7 @@ function Bar({ download, github }) {
   return (
     <nav className={on ? 'bar on' : 'bar'} aria-label="On this page" inert={!on}>
       <a className="disp name" href="#top">Rogue Band</a>
-      <span className="places"><a href="#play">Try it</a><a href="#game">The game</a><a href="#new">What’s new</a><a href="#tour">Rogue Tour</a><a href="#print">Small print</a><a href={github}>GitHub</a></span>
+      <span className="places"><a href="#play">Try it</a><a href="#game">The game</a><a href="#tour">Ways to play</a><a href="#new">What’s new</a><a href="#print">Small print</a><a href={github}>GitHub</a></span>
       <a className="tape" href={download}>Download</a>
     </nav>
   );
@@ -63,7 +64,7 @@ function Title({ info, github }) {
   const toggle = () => { const v = film.current; if (v.paused) { delete v.dataset.stopped; v.play().catch(() => {}); } else { v.dataset.stopped = '1'; v.pause(); } };
   return (
     <header className="hero" id="top" ref={hero}>
-      <picture className="stage"><source media="(max-width: 700px)" srcSet="media/stage-phone.webp" /><img src="media/hero.webp" width="1600" height="900" alt="On stage at night: a plague doctor with a guitar, and behind them a white-haired singer." fetchPriority="high" /></picture>
+      <picture className="stage"><source media="(max-width: 700px)" srcSet="media/stage-phone.webp" /><img src="media/hero.webp" width="1600" height="900" alt="The band on a stage by the water at sunset: a plague doctor with a guitar, a white-haired singer, and a cabin with lit windows behind them." fetchPriority="high" /></picture>
       <div className="live"><video ref={film} width="1600" height="900" muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} /></div>
       <div className="bill">
         <div className="poster paper"><p className="sten"><span>One night only</span><span>No refunds</span></p><img src="media/poster.svg" width="400" height="440" alt="" /><p className="sten">Your music. His problem.</p></div>
@@ -102,28 +103,6 @@ function News() {
             <figcaption><h3>{n.name}</h3><p>{n.text}</p></figcaption>
           </figure>
         ))}
-      </div>
-    </section>
-  );
-}
-
-function Tour() {
-  const card = useRef(null);
-  const tilt = (e) => {
-    if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const r = card.current.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    card.current.style.transform = `perspective(1100px) rotateX(${-y * 9}deg) rotateY(${x * 11}deg) scale(1.015)`;
-  };
-  return (
-    <section className="heist" id="tour">
-      <div className="words">
-        <h2>Rogue Tour</h2>
-        <p className="mark">The roguelike</p>
-        <p>One run through your own library. Pick a route, collect perks, and keep Morale up, because mistakes follow you from song to song. A Headliner waits at the end of each of three acts. Lose all your Morale and the band splits up.</p>
-        <p>There is also a story from nobody to the top of the poster, battles, a practice room that trains your weak spots, and a band for up to four on one couch.</p>
-      </div>
-      <div className="table" onPointerMove={tilt} onPointerLeave={() => { card.current.style.transform = ''; }}>
-        <img ref={card} src="media/tour.webp" width="1280" height="720" loading="lazy" alt="Choosing the next stop on Rogue Tour: three songs with different terms, and the band’s Morale at 100 of 100." />
       </div>
     </section>
   );
